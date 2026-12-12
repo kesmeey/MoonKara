@@ -111,18 +111,7 @@ fn supported(
   spans : Array[@ctc.Span],
   offset~ : Int32 = 0,
 ) -> Bool {
-  let mut hits = 0
-  for i, id in ids {
-    let span = spans[offset + i]
-    for f in span.start_frame..<span.end_frame {
-      let label = scores[f][id]
-      if label > scores[f][0] && scores[f].all(v => v <= label) {
-        hits += 1
-        break
-      }
-    }
-  }
-  hits * 3 >= ids.length()
+  target_hits(scores, ids, spans, offset, 0, ids.length()) * 3 >= ids.length()
 }
 
 ///|
@@ -169,6 +158,22 @@ pub fn Project::align_kana(
   words : Map[String, String],
   singing~ : Bool = false,
 ) -> Result[Project, String] {
+  match self.align_kana_report(row, sample_count, logits, words, singing~) {
+    Ok((song, _)) => Ok(song)
+    Err(code) => Err(code)
+  }
+}
+
+///|
+/// As align_kana, also returning zero-based unit indices to review.
+pub fn Project::align_kana_report(
+  self : Project,
+  row : Int32,
+  sample_count : Int32,
+  logits : FixedArray[Float],
+  words : Map[String, String],
+  singing~ : Bool = false,
+) -> Result[(Project, Array[Int32]), String] {
   guard self.window_end(row) is Some(end) else { return Err("invalid_row") }
   let cue = self.cues[row]
   guard cue.marks.is_empty() else { return Err("already_timed") }
@@ -198,5 +203,5 @@ pub fn Project::align_kana(
   let end_ms = cue.start_ms + tail.min(sample_count / 16)
   let cues = self.cues.copy()
   cues[row] = { ..cue, marks, end_ms, }
-  Ok({ cues, })
+  Ok(({ cues, }, weak_units(rows, plan.ids, spans, plan.offsets)))
 }

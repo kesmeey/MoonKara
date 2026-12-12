@@ -1,4 +1,38 @@
 ///|
+test "a supported line still reports an individual weak unit, with no partial or duplicate evidence" {
+  guard @moonkara.plan_plain("あ\nいう", 145, {}) is Ok(plan) else {
+    fail("plan")
+  }
+  assert_true(plan.weak_marks().is_empty())
+  let seq = singing_peaks([29, 1, 29, 9, 29, 2, 29])
+  assert_true(plan.push_window(Some(seq)) is Ok(_))
+  assert_true(plan.finish() is Ok(_))
+  let marks = plan.weak_marks()
+  assert_eq(marks, [(1, 1)])
+  marks.clear()
+  assert_eq(plan.weak_marks(), [(1, 1)])
+  assert_true(plan.finish() is Ok(_))
+  assert_eq(plan.weak_marks(), [(1, 1)])
+}
+
+///|
+test "line alignment can report weak targets without changing the compatibility API" {
+  guard @moonkara.from_lrc("[0:00]あいう") is Ok(song) else {
+    fail("import")
+  }
+  let seq = singing_peaks([29, 1, 29, 9, 29, 2, 29])
+  guard song.align_kana_report(0, 2320, seq, {}, singing=true)
+    is Ok((result, weak)) else {
+    fail("report")
+  }
+  guard song.align_kana(0, 2320, seq, {}, singing=true) is Ok(other) else {
+    fail("compatibility")
+  }
+  assert_eq(result.to_lrc(), other.to_lrc())
+  assert_eq(weak, [2])
+}
+
+///|
 test "a global path crosses a seam once, disregarding predictions from overlap" {
   guard @moonkara.plan_plain("\u{FEFF}「あい」\r\n \nいあ。", 14205, {})
     is Ok(plan) else {

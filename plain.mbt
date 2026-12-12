@@ -57,6 +57,14 @@ struct PlainPlan {
   frames : Int32
   width : Int32
   scores : Array[Array[Double]]
+  mut weak : Array[(Int32, Int32)]
+}
+
+///|
+/// Zero-based (row, unit) pairs from a successful finish. Do not expose
+/// partial evidence from a failed or still running plan.
+pub fn PlainPlan::weak_marks(self : PlainPlan) -> Array[(Int32, Int32)] {
+  self.weak.copy()
 }
 
 ///|
@@ -106,6 +114,7 @@ pub fn plan_plain(
       85
     },
     scores: [],
+    weak: [],
   })
 }
 
@@ -178,11 +187,15 @@ pub fn PlainPlan::finish(self : PlainPlan) -> Result[Project, PlainError] {
     Err(_) => return Err(InvalidFrames)
   }
   let cues : Array[@timeline.Cue] = []
+  let weak = []
   let mut base = 0
   for i, p in self.phrases {
     let (row, text) = self.lines[i]
     guard supported(self.scores, p.ids, spans, offset=base) else {
       return Err(Insufficient(row))
+    }
+    for unit in weak_units(self.scores, p.ids, spans, p.offsets, base~) {
+      weak.push((i, unit))
     }
     let marks : Array[@timeline.Mark] = p.pieces.mapi((j, piece) => {
       let span = spans[base + p.offsets[j]]
@@ -200,6 +213,7 @@ pub fn PlainPlan::finish(self : PlainPlan) -> Result[Project, PlainError] {
     let start_ms = (marks[0].start_ms - 160).max(previous)
     cues.push({ start_ms, end_ms: tail.min(limit), marks, text, })
   }
+  self.weak = weak
   Ok({ cues, })
 }
 
