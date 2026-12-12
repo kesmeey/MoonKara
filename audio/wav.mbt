@@ -11,6 +11,23 @@ pub(all) struct Envelope {
 /// Fail with 'invalid_wav' for damaged files and 'unsupported_wav' for
 /// formats that would require a different decoder.
 pub fn decode_wav(data : Bytes) -> Result[Envelope, String] {
+  match parse_wave(data) {
+    Ok(wave) => Ok(envelope(wave.pcm, wave.rate, wave.stride))
+    Err(code) => Err(code)
+  }
+}
+
+///|
+/// A borrowed PCM payload. Looking up a window should only walk the chunk
+/// headers, without computing an envelope over the entire recording.
+priv struct Wave {
+  pcm : BytesView
+  rate : Int32
+  stride : Int32
+}
+
+///|
+fn parse_wave(data : Bytes) -> Result[Wave, String] {
   guard data.length() >= 12 &&
     data.has_prefix(b"RIFF") &&
     data[8:].has_prefix(b"WAVE") &&
@@ -70,7 +87,7 @@ pub fn decode_wav(data : Bytes) -> Result[Envelope, String] {
     return Err("invalid_wav")
   }
   guard rate >= 1000 else { return Err("unsupported_wav") }
-  Ok(envelope(pcm, rate, stride))
+  Ok({ pcm, rate, stride, })
 }
 
 ///|
