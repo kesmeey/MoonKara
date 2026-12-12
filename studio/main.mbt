@@ -71,12 +71,21 @@ fn Studio::choose(self : Studio, row : Int32) -> Unit {
 }
 
 ///|
-fn Studio::replace(self : Studio, next : Snapshot) -> Unit {
+fn Studio::replace(
+  self : Studio,
+  next : Snapshot,
+  evidence? : Array[(Int32, Int32)],
+) -> Unit {
   self.pause()
   if self.history.length() >= 50 {
     ignore(self.history.remove(0))
   }
-  self.history.push(self.view)
+  let r = self.review
+  self.history.push({ view: self.view, weak: r.weak, epoch: r.epoch, })
+  r.weak = match evidence {
+    Some(entries) => entries
+    None => self.retained_evidence(next.song)
+  }
   self.view = next
   self.redraw()
 }
@@ -95,7 +104,7 @@ fn Studio::load_lyrics(
       }
       self.plain = input
       self.autosave()
-      self.open_alignment(true)
+      self.open_alignment(WholeSong)
     }
     Err(err) => {
       let reason = self.locale.diagnostic(err)
@@ -109,7 +118,10 @@ fn Studio::load_lyrics(
       if modal {
         dialog(false)
       }
-      self.replace({ song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, })
+      self.replace(
+        { song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, },
+        evidence=[],
+      )
     }
   }
 }
@@ -120,6 +132,7 @@ fn Studio::load_wave(self : Studio, name : String, data : Bytes) -> Unit {
     Err(code) => notify(self.locale.reason(code))
     Ok(audio) => {
       self.pause()
+      self.review.invalidate()
       self.wav = Some(audio)
       self.raw_wav = Some(data)
       self.wav_name = name
@@ -181,6 +194,7 @@ fn Studio::shift(self : Studio, delta : Int32, row : Int32) -> Unit {
 
 ///|
 fn Studio::wire(self : Studio) -> Unit {
+  self.wire_review()
   self.wire_preferences()
   self.wire_speech()
   self.wire_session()
@@ -241,7 +255,12 @@ fn Studio::wire(self : Studio) -> Unit {
   on("undo", "click", fn() {
     if self.history.pop() is Some(previous) {
       self.pause()
-      self.view = previous
+      self.view = previous.view
+      self.review.weak = if self.review.epoch == previous.epoch {
+        previous.weak
+      } else {
+        []
+      }
       self.redraw()
     }
   })
@@ -289,6 +308,7 @@ fn Studio::wire(self : Studio) -> Unit {
   self.wire_media()
   on("detach", "click", fn() {
     media_cancel()
+    self.review.invalidate()
     self.pause()
     self.wav = None
     self.raw_wav = None
@@ -332,7 +352,8 @@ fn main {
     timing: timeline_state(),
     session: session_state(),
     plain: "",
-    plain_mode: false,
+    alignment: TimedLines,
+    review: review_state(),
     settings: @ass.defaults(),
     dictionary: {},
     dictionary_text: "",

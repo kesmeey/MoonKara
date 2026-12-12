@@ -40,13 +40,29 @@ fn Studio::plain_labels(self : Studio) -> Unit {
 }
 
 ///|
-fn Studio::alignment_mode(self : Studio, plain : Bool) -> Unit {
-  self.plain_mode = plain
-  attr("timedTab", "aria-pressed", (!plain).to_string())
+priv enum AlignMode {
+  TimedLines
+  WholeSong
+  Selection
+}
+
+///|
+fn Studio::alignment_mode(self : Studio, mode : AlignMode) -> Unit {
+  self.alignment = mode
+  let plain = mode is WholeSong
+  let timed = mode is TimedLines
+  let section = mode is Selection
+  attr("timedTab", "aria-pressed", timed.to_string())
   attr("plainTab", "aria-pressed", plain.to_string())
+  attr("rangeTab", "aria-pressed", section.to_string())
+  hide("rangePane", !section)
+  hide("rangeRun", !section)
   hide("plainPane", !plain)
   hide("plainActions", !plain)
-  hide("anchorActions", plain)
+  hide("anchorActions", !timed)
+  if section {
+    self.init_range()
+  }
   if plain {
     set_value("plainInput", self.plain)
   }
@@ -54,10 +70,10 @@ fn Studio::alignment_mode(self : Studio, plain : Bool) -> Unit {
 }
 
 ///|
-fn Studio::open_alignment(self : Studio, plain : Bool) -> Unit {
+fn Studio::open_alignment(self : Studio, mode : AlignMode) -> Unit {
   media_cancel()
   self.pause()
-  self.alignment_mode(plain)
+  self.alignment_mode(mode)
   modal(true)
 }
 
@@ -73,6 +89,7 @@ fn Studio::apply_plain(
   self : Studio,
   result : Result[@moonkara.Project, @moonkara.PlainError],
   draft : Bool,
+  evidence~ : Array[(Int32, Int32)] = [],
 ) -> Unit {
   match result {
     Err(reason) => self.plain_error(reason)
@@ -84,7 +101,10 @@ fn Studio::apply_plain(
       } else {
         self.wav_name
       }
-      self.replace({ song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, })
+      self.replace(
+        { song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, },
+        evidence~,
+      )
       self.speech_controls()
       modal(false)
       let l = self.locale
@@ -110,27 +130,30 @@ fn Studio::apply_plain(
 ///|
 /// Inference stays in the existing worker. Terminating the worker discards
 /// this uncommitted plan along with its callback, including earlier chunks.
-fn Studio::plain_step(
+fn Studio::analyze_windows(
   self : Studio,
   data : Bytes,
-  plan : @moonkara.PlainPlan,
+  next_window : () -> @moonkara.PlainWindow?,
+  push : (FixedArray[Float]?) -> Result[Unit, @moonkara.PlainError],
+  until : Int32,
+  finish : () -> Unit,
 ) -> Unit {
   guard self.raw_wav is Some(current) && same_recording(data, current) else {
     self.plain_error(InvalidFrames)
     return
   }
-  while plan.next_window() is Some(w) {
+  while next_window() is Some(w) {
     let at = clock(w.end_ms)
-    let total = clock(self.duration)
+    let total = clock(until)
     text(
       "speechStatus",
       self.locale.pick(
-        "整曲分析中", "曲全体を解析中", "Analyzing song",
+        "音频分析中", "音声を解析中", "Analyzing audio",
       ) +
       " · \{at} / \{total}",
     )
     guard @audio.samples16k(data, w.start_ms, w.end_ms) is Some(samples) else {
-      if plan.push_window(None) is Err(err) {
+      if push(None) is Err(err) {
         self.plain_error(err)
         return
       }
@@ -139,22 +162,22 @@ fn Studio::plain_step(
     infer(samples, fn(logits) {
       if logits.is_empty() {
         self.speech_error("inference")
-      } else if plan.push_window(Some(logits)) is Err(err) {
+      } else if push(Some(logits)) is Err(err) {
         self.plain_error(err)
       } else {
-        self.plain_step(data, plan)
+        self.analyze_windows(data, next_window, push, until, finish)
       }
     })
     return
   }
-  self.apply_plain(plan.finish(), false)
+  finish()
 }
 
 ///|
 fn Studio::wire_plain(self : Studio) -> Unit {
-  on("plainOpen", "click", fn() { self.open_alignment(true) })
-  on("timedTab", "click", fn() { self.alignment_mode(false) })
-  on("plainTab", "click", fn() { self.alignment_mode(true) })
+  on("plainOpen", "click", fn() { self.open_alignment(WholeSong) })
+  on("timedTab", "click", fn() { self.alignment_mode(TimedLines) })
+  on("plainTab", "click", fn() { self.alignment_mode(WholeSong) })
   on("plainInput", "input", fn() {
     self.plain = value("plainInput")
     self.speech_prompt()
@@ -177,7 +200,16 @@ fn Studio::wire_plain(self : Studio) -> Unit {
       Ok(plan) => {
         self.busy = true
         self.speech_controls()
-        self.plain_step(data, plan)
+        self.analyze_windows(
+          data,
+          fn() { plan.next_window() },
+          input => plan.push_window(input),
+          self.duration,
+          fn() {
+            let result = plan.finish()
+            self.apply_plain(result, false, evidence=plan.weak_marks())
+          },
+        )
       }
     }
   })

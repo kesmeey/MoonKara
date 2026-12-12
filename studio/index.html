@@ -71,8 +71,13 @@
   <section class="card editor">
     <div class="title flex">
       <div class="inline"><h2 id="editorTitle"></h2><small id="position"></small></div>
-      <button id="undo" class="sub"><svg><use href="#undo-icon"/></svg><span id="undoText"></span></button>
+      <div class="inline reviewActions">
+        <button id="reviewOpen"><span id="reviewLabel"></span><span id="reviewCount" hidden></span></button>
+        <button id="rangeOpen"></button>
+        <button id="undo" class="sub"><svg><use href="#undo-icon"/></svg><span id="undoText"></span></button>
+      </div>
     </div>
+    <div id="reviewNote" hidden><span id="reviewText"></span><button id="reviewNext" class="sub"></button></div>
     <!--TIMELINE-->
     <div id="units"></div>
     <div class="controls">
@@ -93,11 +98,40 @@
 <!--PREFERENCES-->
 <!--SESSION-->
 <!--STEMS-->
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <div class="flex"><h2 id="reviewTitle"></h2><button class="icon" id="reviewClose">×</button></div>
+  <p id="reviewGuide"></p>
+  <div class="flex">
+    <select id="reviewFilter">
+      <option id="reviewAll" value="all"></option>
+      <option id="reviewTiming" value="timing"></option>
+      <option id="reviewQuiet" value="audio"></option>
+      <option id="reviewEvidence" value="ctc"></option>
+      <option id="reviewPending" value="pending"></option>
+    </select>
+    <small id="reviewSummary" role="status"></small>
+  </div>
+  <div id="reviewList"></div>
+</dialog>
 <dialog id="speech">
   <div class="flex"><h2 id="speechTitle"></h2><button class="icon" id="speechClose">×</button></div>
   <div class="alignMode">
     <button id="timedTab" aria-pressed="true"></button>
     <button id="plainTab" aria-pressed="false"></button>
+    <button id="rangeTab" aria-pressed="false"></button>
+  </div>
+  <div id="rangePane" hidden>
+    <p id="rangeGuide"></p>
+    <div class="rangeFields">
+      <label><span id="firstLabel"></span><input type="number" id="rangeFirst" min="1" step="1"></label>
+      <label><span id="lastLabel"></span><input type="number" id="rangeLast" min="1" step="1"></label>
+    </div>
+    <div id="rangeSample" lang="ja"></div>
+    <div class="rangeFields">
+      <label><span id="fromLabel"></span><input type="number" id="rangeFrom" min="0" step="1"></label>
+      <label><span id="untilLabel"></span><input type="number" id="rangeUntil" min="0" step="1"></label>
+    </div>
+    <div class="flex"><small id="rangeBounds" role="status"></small><button id="rangeReset" class="sub"></button></div>
   </div>
   <div id="plainPane" hidden>
     <p id="plainGuide"></p>
@@ -117,6 +151,7 @@
     <button id="plainDraft"></button>
     <button class="primary" id="runPlain"></button>
   </div>
+  <button class="primary" id="rangeRun" hidden></button>
 </dialog>
 <dialog id="raw">
   <div class="flex"><h2 id="rawTitle"></h2><button id="close" class="icon">×</button></div>

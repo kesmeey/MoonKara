@@ -190,6 +190,9 @@ fn Studio::apply_preferences(self : Studio) -> Unit {
     }
     Ok(words) => {
       self.settings = settings
+      if self.dictionary_text != tsv {
+        self.review.invalidate()
+      }
       self.dictionary = words
       self.dictionary_text = tsv
       preferences_dialog(false)

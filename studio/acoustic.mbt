@@ -41,7 +41,7 @@ extern "js" fn launch(
   #|       worker.onerror = () => { if (panel.engine === worker) done("model_load",false); };
   #|       worker.onmessage = ({data}) => {
   #|         URL.revokeObjectURL(url);
-  #|         if (panel.engine === worker) done(data.ready ? "" : data.error, !!data.singing);
+  #|         if (panel.open && panel.engine === worker) done(data.ready ? "" : data.error, !!data.singing);
   #|       };
   #|       const runtime = atob(payload("ort-runtime"));
   #|       const raw = atob(payload("ort-wasm"));
@@ -64,7 +64,7 @@ extern "js" fn infer(
   #|   const worker = panel.engine;
   #|   const audio = Float32Array.from(samples);
   #|   worker.onerror = () => { if (panel.engine === worker) done([]); };
-  #|   worker.onmessage = ({data}) => { if (panel.engine === worker) done(data.output ?? []); };
+  #|   worker.onmessage = ({data}) => { if (panel.open && panel.engine === worker) done(data.output ?? []); };
   #|   worker.postMessage({audio}, [audio.buffer]);
   #| }
 
@@ -72,6 +72,7 @@ extern "js" fn infer(
 fn Studio::speech_labels(self : Studio) -> Unit {
   let l = self.locale
   self.plain_labels()
+  self.range_labels()
   text(
     "acousticText",
     l.pick(
@@ -115,6 +116,8 @@ fn Studio::speech_controls(self : Studio) -> Unit {
   let empty = self.plain.trim().is_empty()
   disable("timedTab", self.busy)
   disable("plainTab", self.busy)
+  disable("rangeTab", self.busy)
+  self.range_controls()
   disable("plainInput", self.busy)
   disable("plainDraft", self.busy || self.wav is None || empty)
   disable("runPlain", blocked || empty)
@@ -145,18 +148,18 @@ fn Studio::speech_controls(self : Studio) -> Unit {
 ///|
 fn Studio::speech_prompt(self : Studio) -> Unit {
   let l = self.locale
-  let msg = if self.plain_mode && self.wav is None {
+  let msg = if self.alignment is WholeSong && self.wav is None {
     l.pick(
       "请先关闭此窗口并载入音频。重新打开“纯文本”可继续编辑。",
       "この画面を閉じて音源を開き、「テキスト」に戻ってください。",
       "Close this dialog, load audio, then reopen Plain text to continue.",
     )
-  } else if self.plain_mode && self.plain.trim().is_empty() {
+  } else if self.alignment is WholeSong && self.plain.trim().is_empty() {
     l.pick(
       "粘贴与音频顺序一致的歌词，每行一句。", "音源と同じ順序で歌詞を一行ずつ貼り付けてください。",
       "Paste lyrics in the order sung, one line per phrase.",
     )
-  } else if self.plain_mode && !self.ready {
+  } else if self.alignment is WholeSong && !self.ready {
     l.pick(
       "可先按音量估算草稿。日语声学对齐需加载本机模型。",
       "音量から下書きを作れます。日本語の音声同期にはモデルが必要です。",
@@ -172,11 +175,12 @@ fn Studio::speech_prompt(self : Studio) -> Unit {
     l.pick(
       "尚未载入音频。", "音源を開いてください。", "No audio loaded.",
     )
-  } else if !self.plain_mode &&
+  } else if self.alignment is TimedLines &&
     self.view.song.timed_count() == self.view.song.cues.length() {
     l.pick(
-      "所有行都已有逐字时间。请导入逐行 LRC。", "すべての行に時刻があります。行単位の LRC を開いてください。",
-      "All lines already have word timing. Import a line-timed LRC.",
+      "所有行都已有逐字时间。可切换到“局部”重做选定行。",
+      "すべての行に時刻があります。「範囲」で選んだ行を再同期できます。",
+      "All lines have timing. Use Selection to realign specific lines.",
     )
   } else if !self.ready {
     l.pick(
@@ -229,6 +233,7 @@ priv struct Job {
   mut song : @moonkara.Project
   mut aligned : Int32
   unknown : Array[String]
+  weak : Array[(Int32, Int32)]
 }
 
 ///|
@@ -261,14 +266,17 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
         return
       }
       match
-        job.song.align_kana(
+        job.song.align_kana_report(
           row,
           count,
           logits,
           self.dictionary,
           singing=self.singing,
         ) {
-        Ok(song) => {
+        Ok((song, weak)) => {
+          for unit in weak {
+            job.weak.push((row, unit))
+          }
           job.song = song
           job.aligned += 1
         }
@@ -289,7 +297,7 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
   let missing = if u == 0 { "" } else { "\n" + job.unknown.join("\n") }
   let other = n - a - u
   if a > 0 {
-    self.replace({ ..self.view, song: job.song, unit: 0, })
+    self.replace({ ..self.view, song: job.song, unit: 0, }, evidence=job.weak)
   }
   self.speech_controls()
   text(
@@ -314,13 +322,24 @@ fn Studio::start_job(self : Studio, all : Bool) -> Unit {
   }
   self.busy = true
   self.speech_controls()
-  self.step({ data, rows, song: self.view.song, aligned: 0, unknown: [], }, 0)
+  self.step(
+    {
+      data,
+      rows,
+      song: self.view.song,
+      aligned: 0,
+      unknown: [],
+      weak: self.review.weak.copy(),
+    },
+    0,
+  )
 }
 
 ///|
 fn Studio::wire_speech(self : Studio) -> Unit {
   self.wire_plain()
-  on("acoustic", "click", fn() { self.open_alignment(false) })
+  self.wire_range()
+  on("acoustic", "click", fn() { self.open_alignment(TimedLines) })
   on("speechClose", "click", fn() { modal(false) })
   on("speech", "close", fn() { if self.busy { self.cancel_speech() } })
   on("model", "click", fn() {

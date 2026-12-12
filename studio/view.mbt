@@ -11,14 +11,15 @@ priv struct Snapshot {
 priv struct Studio {
   session : SessionState
   mut plain : String
-  mut plain_mode : Bool
+  mut alignment : AlignMode
+  review : ReviewState
   timing : TimingEditor
   mut settings : @ass.Style
   mut dictionary : Map[String, String]
   mut dictionary_text : String
   mut guides : Array[String]
   mut view : Snapshot
-  history : Array[Snapshot]
+  history : Array[HistoryEntry]
   mut locale : @ui.Locale
   mut wav : @audio.Envelope?
   mut raw_wav : Bytes?
@@ -67,6 +68,7 @@ fn Studio::play_label(self : Studio) -> Unit {
 
 ///|
 fn Studio::labels(self : Studio) -> Unit {
+  self.review_labels()
   self.preference_labels()
   self.speech_labels()
   let l = self.locale
@@ -175,6 +177,7 @@ fn Studio::display_times(self : Studio) -> Unit {
     set_value("end", cue.unit_end(i).to_string())
   }
   self.draw_timeline()
+  self.review_note()
 }
 
 ///|
@@ -200,8 +203,13 @@ fn Studio::editor(self : Studio) -> Unit {
   } else {
     for i, mark in cue.marks {
       let length = cue.unit_end(i) - mark.start_ms
+      let flag = if self.review.by_unit.contains((v.row, i)) {
+        " flagged"
+      } else {
+        ""
+      }
       out.write_string(
-        "<button class=\"piece\" data-i=\"\{i}\"><span>\{escape_text(mark.text)}</span><small>\{length} ms</small></button>",
+        "<button class=\"piece\{flag}\" data-i=\"\{i}\"><span>\{escape_text(mark.text)}</span><small>\{length} ms</small></button>",
       )
     }
   }
@@ -251,6 +259,7 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
 ///|
 fn Studio::redraw(self : Studio) -> Unit {
   let v = self.view
+  self.refresh_review()
   let s = self.settings
   self.guides = v.song.cues.map(c => {
     @ass.pronunciation(c.text, s.guide, self.dictionary)
@@ -277,8 +286,9 @@ fn Studio::redraw(self : Studio) -> Unit {
   let mut duration = 1
   for i, cue in v.song.cues {
     duration = duration.max(cue.end_ms)
+    let flag = if self.review.by_line.contains(i) { " flagged" } else { "" }
     out.write_string(
-      "<button class=\"line\" data-i=\"\{i}\"><span class=\"time\">\{clock(cue.start_ms)}</span><span class=\"word\">\{escape_text(cue.text)}</span></button>",
+      "<button class=\"line\{flag}\" data-i=\"\{i}\"><span class=\"time\">\{clock(cue.start_ms)}</span><span class=\"word\">\{escape_text(cue.text)}</span></button>",
     )
   }
   markup("lines", out.to_string())
