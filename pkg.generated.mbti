@@ -10,7 +10,13 @@ import {
 // Values
 pub const MIN_DRAG_MS : Int32 = 40
 
+pub fn draft_plain(String, @audio.Envelope) -> Result[Project, PlainError]
+
 pub fn from_lrc(String) -> Result[Project, ImportError]
+
+pub fn looks_untimed(String) -> Bool
+
+pub fn plan_plain(String, Int32, Map[String, String], singing? : Bool) -> Result[PlainPlan, PlainError]
 
 // Errors
 
@@ -26,6 +32,27 @@ pub(all) enum ImportError {
   InvalidLines(Array[@lrc.Issue])
   EmptyLyrics
   InvalidStart(Int32)
+}
+
+pub(all) enum PlainError {
+  NoLyrics
+  TimeTag(Int32)
+  Unreadable(Int32)
+  Insufficient(Int32)
+  TooLarge
+  InvalidFrames
+}
+
+type PlainPlan
+pub fn PlainPlan::finish(Self) -> Result[Project, PlainError]
+pub fn PlainPlan::next_window(Self) -> PlainWindow?
+pub fn PlainPlan::push_window(Self, FixedArray[Float]?) -> Result[Unit, PlainError]
+
+pub struct PlainWindow {
+  start_ms : Int32
+  end_ms : Int32
+  skip : Int32
+  keep : Int32
 }
 
 pub struct Project {

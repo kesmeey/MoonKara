@@ -1,5 +1,6 @@
 import {
   "moonbitlang/core/int",
+  "moonbitlang/core/double",
   "kesmeey/moonkara/audio",
   "kesmeey/moonkara/align/ctc",
   "kesmeey/moonkara/lyrics/reading",

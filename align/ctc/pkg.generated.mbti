@@ -2,6 +2,8 @@
 package "kesmeey/moonkara/align/ctc"
 
 // Values
+pub const MAX_CELLS : Int32 = 134217728
+
 pub fn align(Array[Array[Double]], Array[Int32], Int32) -> Result[Array[Span], String]
 
 // Errors

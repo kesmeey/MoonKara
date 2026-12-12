@@ -109,11 +109,13 @@ fn supported(
   scores : Array[Array[Double]],
   ids : Array[Int32],
   spans : Array[@ctc.Span],
+  offset~ : Int32 = 0,
 ) -> Bool {
   let mut hits = 0
-  for i, span in spans {
+  for i, id in ids {
+    let span = spans[offset + i]
     for f in span.start_frame..<span.end_frame {
-      let label = scores[f][ids[i]]
+      let label = scores[f][id]
       if label > scores[f][0] && scores[f].all(v => v <= label) {
         hits += 1
         break
@@ -121,6 +123,21 @@ fn supported(
     }
   }
   hits * 3 >= ids.length()
+}
+
+///|
+/// Both voices use a 20 ms stride. NextFire emits word delimiters (0)
+/// as well as CTC blank (29). Either can be a gap on a Viterbi path.
+fn emission(
+  logits : FixedArray[Float],
+  frame : Int32,
+  width : Int32,
+) -> Array[Double] {
+  let row = Array::makei(width, j => logits[frame * width + j].to_double())
+  if width == 32 && row[29] > row[0] {
+    row[0] = row[29]
+  }
+  row
 }
 
 ///|
@@ -165,15 +182,7 @@ pub fn Project::align_kana(
   let frames = (sample_count - 400) / 320 + 1
   let width = if singing { 32 } else { 85 }
   guard logits.length() == frames * width else { return Err("invalid_scores") }
-  let rows = Array::makei(frames, i => {
-    let row = Array::makei(width, j => logits[i * width + j].to_double())
-    // NextFire emits both word delimiters (0) and CTC blank (29).
-    // Either may occupy a gap on the best Viterbi path.
-    if singing && row[29] > row[0] {
-      row[0] = row[29]
-    }
-    row
-  })
+  let rows = Array::makei(frames, i => emission(logits, i, width))
   let spans = match @ctc.align(rows, plan.ids, 0) {
     Ok(path) => path
     Err(code) => return Err(code)

@@ -7,7 +7,7 @@ pub(all) struct Span {
 
 ///|
 /// Two bits per cell give a maximum backtrace size of 32 MiB.
-const MAX_CELLS : Int32 = 134217728
+pub const MAX_CELLS : Int32 = 134217728
 
 ///|
 /// Return the best CTC path as one half-open frame span per target.
