@@ -29,7 +29,7 @@ pub(all) enum ImportError {
 pub struct Project {
   cues : Array[@timeline.Cue]
 }
-pub fn Project::align_kana(Self, Int32, Int32, FixedArray[Float], Map[String, String]) -> Result[Self, String]
+pub fn Project::align_kana(Self, Int32, Int32, FixedArray[Float], Map[String, String], singing? : Bool) -> Result[Self, String]
 pub fn Project::draft(Self, @audio.Envelope) -> Draft
 pub fn Project::retime(Self, Int32, Int32, Int32, Int32) -> Self?
 pub fn Project::shift(Self, Int32) -> Self?

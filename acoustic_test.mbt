@@ -62,3 +62,65 @@ test "reject low evidence, invalid windows and unmapped words, accept corrected 
   assert_true(song.align_kana(1, 300, scores, {}) is Err("invalid_samples"))
   assert_true(song.align_kana(1, n, peaks([0]), {}) is Err("invalid_scores"))
 }
+
+///|
+fn singing_peaks(labels : Array[Int32]) -> FixedArray[Float] {
+  FixedArray::makei(labels.length() * 32, i => {
+    Float::from_int(if labels[i / 32] == i % 32 { 6 } else { -6 })
+  })
+}
+
+///|
+test "singing uses Latin labels, both gaps, small tsu and adjacent repeated vowels" {
+  guard @moonkara.from_lrc("[00:01]「きっと」あー。\n[00:02]空")
+    is Ok(song) else {
+    fail("import")
+  }
+  // k i t [blank] t o [word boundary] a [blank] a
+  let scores = singing_peaks([29, 11, 9, 20, 29, 20, 15, 0, 1, 29, 1, 29])
+  let n = 400 + 11 * 320
+  guard song.align_kana(0, n, scores, {}, singing=true) is Ok(timed) else {
+    fail("missing singing alignment")
+  }
+  let cue = timed.cues[0]
+  assert_eq(cue.marks.map(m => m.text), [
+    "「き", "っ", "と」", "あ", "ー。",
+  ])
+  assert_eq(cue.marks.map(m => m.start_ms), [1032, 1072, 1112, 1172, 1212])
+  assert_eq(cue.end_ms, 1245)
+  assert_true(song.align_kana(0, n, scores, {}) is Err("invalid_scores"))
+  assert_true(
+    timed.align_kana(0, n, scores, {}, singing=true) is Err("already_timed"),
+  )
+  assert_eq(song.timed_count(), 0)
+}
+
+///|
+test "singing keeps compounds, rejects weak evidence and respects custom readings" {
+  guard @moonkara.from_lrc("[00:00]明日へ\n[00:02]ー\n[00:03]っ")
+    is Ok(song) else {
+    fail("import")
+  }
+  let words = { "明日": "あす", "へ": "え" }
+  let scores = singing_peaks([29, 1, 19, 21, 0, 5, 29])
+  let n = 400 + 6 * 320
+  guard song.align_kana(0, n, scores, words, singing=true) is Ok(timed) else {
+    fail("singing")
+  }
+  assert_eq(timed.cues[0].marks.map(m => (m.text, m.start_ms)), [
+    ("明日", 32),
+    ("へ", 112),
+  ])
+  for gap in [0, 29] {
+    let silence = singing_peaks(Array::make(7, gap))
+    assert_true(
+      song.align_kana(0, n, silence, words, singing=true) is Err("weak_audio"),
+    )
+  }
+  for row in [1, 2] {
+    assert_true(
+      song.align_kana(row, n, scores, words, singing=true)
+      is Err("unknown_word"),
+    )
+  }
+}

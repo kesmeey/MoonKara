@@ -13,12 +13,54 @@ priv struct Phrase {
 }
 
 ///|
-fn phrase(text : String, words : Map[String, String]) -> Result[Phrase, String] {
+/// NextFire uses 1..26 for a..z. Preserve the segment boundaries used by
+/// the editor even when a long mark or a small tsu is its own segment.
+fn append_latin(ids : Array[Int32], kana : String, next : String) -> Bool {
+  let spelling = @reading.romaji(kana)
+  if kana == "ー" {
+    guard ids.last() is Some(vowel) && vowel is (1 | 5 | 9 | 15 | 21) else {
+      return false
+    }
+    ids.push(vowel)
+    return true
+  }
+  let doubled = kana.has_suffix("っ")
+  let stem = if doubled {
+    spelling.strip_suffix("tsu").unwrap().to_owned()
+  } else {
+    spelling
+  }
+  for c in stem {
+    if c == '\'' {
+      // The apostrophe in n'a is a typographical separator.
+      continue
+    }
+    guard c is ('a'..<='z') else { return false }
+    ids.push(c.to_int() - 'a'.to_int() + 1)
+  }
+  if doubled {
+    guard @reading.romaji(next).get_char(0) is Some(c) &&
+      c is ('a'..<='z') &&
+      !"aeioun".contains_char(c) else {
+      return false
+    }
+    ids.push(if c == 'c' { 20 } else { c.to_int() - 'a'.to_int() + 1 })
+  }
+  true
+}
+
+///|
+fn phrase(
+  text : String,
+  words : Map[String, String],
+  singing : Bool,
+) -> Result[Phrase, String] {
   let ids = []
   let pieces = []
   let offsets = []
   let mut prefix = ""
-  for s in @reading.analyze(text, words) {
+  let segments = @reading.analyze(text, words)
+  for i, s in segments {
     if s.unknown {
       return Err("unknown_word")
     }
@@ -42,6 +84,15 @@ fn phrase(text : String, words : Map[String, String]) -> Result[Phrase, String] 
     offsets.push(ids.length())
     pieces.push(prefix + s.text)
     prefix = ""
+    if singing {
+      let next = if i + 1 < segments.length() {
+        segments[i + 1].kana
+      } else {
+        ""
+      }
+      guard append_latin(ids, s.kana, next) else { return Err("unknown_word") }
+      continue
+    }
     for c in s.kana {
       guard symbols.search(c) is Some(id) else { return Err("unknown_word") }
       ids.push(id + 3)
@@ -90,7 +141,7 @@ pub fn Project::window_end(self : Project, row : Int32) -> Int32? {
 }
 
 ///|
-/// Map Kaiwa logits to a single unmarked line. The wav2vec2 convolution
+/// Map Kaiwa or NextFire logits to a single unmarked line. The wav2vec2 convolution
 /// stack covers 400 samples and advances by 320 samples at 16 kHz.
 /// Reject unsupported alignments rather than replacing user timings.
 pub fn Project::align_kana(
@@ -99,11 +150,12 @@ pub fn Project::align_kana(
   sample_count : Int32,
   logits : FixedArray[Float],
   words : Map[String, String],
+  singing~ : Bool = false,
 ) -> Result[Project, String] {
   guard self.window_end(row) is Some(end) else { return Err("invalid_row") }
   let cue = self.cues[row]
   guard cue.marks.is_empty() else { return Err("already_timed") }
-  let plan = match phrase(cue.text, words) {
+  let plan = match phrase(cue.text, words, singing) {
     Ok(p) => p
     Err(err) => return Err(err)
   }
@@ -111,9 +163,16 @@ pub fn Project::align_kana(
     return Err("invalid_samples")
   }
   let frames = (sample_count - 400) / 320 + 1
-  guard logits.length() == frames * 85 else { return Err("invalid_scores") }
+  let width = if singing { 32 } else { 85 }
+  guard logits.length() == frames * width else { return Err("invalid_scores") }
   let rows = Array::makei(frames, i => {
-    Array::makei(85, j => logits[i * 85 + j].to_double())
+    let row = Array::makei(width, j => logits[i * width + j].to_double())
+    // NextFire emits both word delimiters (0) and CTC blank (29).
+    // Either may occupy a gap on the best Viterbi path.
+    if singing && row[29] > row[0] {
+      row[0] = row[29]
+    }
+    row
   })
   let spans = match @ctc.align(rows, plan.ids, 0) {
     Ok(path) => path
