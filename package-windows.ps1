@@ -65,6 +65,7 @@ $noticeFile = Join-Path $build 'THIRD-PARTY.txt'
 $files = [ordered]@{
     'MoonKara Studio.exe' = $launcher
     'Start Here.txt' = Join-Path $tools 'Start Here.txt'
+    'LICENSE' = Join-Path $PSScriptRoot 'LICENSE'
     'THIRD-PARTY.txt' = $noticeFile
     'app/MoonKara.html' = Join-Path $dist 'MoonKara.html'
     'cli/MoonKara.exe' = Join-Path $dist 'MoonKara.exe'

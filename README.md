@@ -2,7 +2,9 @@
 
 MoonKara 是用 MoonBit 开发的离线卡拉 OK 字幕工具。导入纯文本、普通 LRC 或增强型 LRC 后，可以从音频生成逐字时间，在波形上校准，对照视频检查字幕位置，再导出 ASS 字幕、LRC 或项目文件。工作台和命令行均提供中文、日语和英语界面。声学模型和注音目前面向日语。
 
-移植设计参考了 [MiliKara](https://github.com/BilyHurington/MiliKara)（MIT）。歌词解析、日语读音、音频预处理、分轨信号处理、CTC 对齐、时间校准和字幕渲染逻辑用 MoonBit 实现。可选的人声分离、日语歌声和朗读模型通过 ONNX Runtime Web 在浏览器本地运行。命令行可调用 FFmpeg 烧录视频。
+移植设计参考了 [MiliKara](https://github.com/BilyHurington/MiliKara)（[MIT](tools/windows/MiliKara.LICENSE.txt)）。歌词解析、日语读音、音频预处理、分轨信号处理、CTC 对齐、时间校准和字幕渲染逻辑用 MoonBit 实现。可选的人声分离、日语歌声和朗读模型通过 ONNX Runtime Web 在浏览器本地运行。命令行可调用 FFmpeg 烧录视频。
+
+MoonKara 源代码采用 [MIT 许可证](LICENSE)。第三方模型、词典、工具和依赖遵循各自的许可证。
 
 ## 打开离线工作台
 

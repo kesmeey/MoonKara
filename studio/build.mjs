@@ -31,6 +31,8 @@ const output = read("studio/index.html")
   .replace("/*LEXICON*/", () => lexicon)
   .replace("/*LEX_LICENSE*/", () => license)
   .replace("/*STEMS_WORKER*/", () => bundled ? read("_build/js/release/build/separation/worker/worker.js").replace(/<\/script/gi, "<\\/script") : "")
+  .replace("<!--PROJECT_LICENSES-->", () =>
+    "<!-- MoonKara\n" + read("LICENSE") + "\n\nMiliKara\n" + read("tools/windows/MiliKara.LICENSE.txt") + "\n-->")
   .replace("<!--ORT_LICENSE-->", () => bundled ? "<!-- ONNX Runtime Web 1.22.0\n" + read("studio/onnxruntime.LICENSE.txt") + "-->" : "")
   .replace("/*WORKER*/", () => read("studio/inference.mjs"))
   .replace("/*RUNTIME*/", () => runtime)
