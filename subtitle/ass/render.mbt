@@ -56,6 +56,33 @@ fn write_text(out : StringBuilder, text : String) -> Unit {
 }
 
 ///|
+/// ASS transforms take milliseconds relative to the event. Each span
+/// resets its own colour and switches on the rounded syllable boundaries.
+/// One-millisecond transitions avoid libass treating (0,0) as the full cue.
+fn focus_tag(
+  out : StringBuilder,
+  settings : Style,
+  begin_cs : Int32,
+  end_cs : Int32,
+) -> Unit {
+  let from = begin_cs.min(214748364) * 10
+  let until = end_cs.min(214748364) * 10
+  let base = bgr(settings.base)
+  let accent = bgr(settings.accent)
+  out.write_string("{\\rKaraoke")
+  if from > 0 || until == from {
+    out.write_string("\\1c\{base}&")
+  }
+  if until > from {
+    if from > 0 {
+      out.write_string("\\t(\{from-1},\{from},\\1c\{accent}&)")
+    }
+    out.write_string("\\t(\{until-1},\{until},\\1c\{base}&)")
+  }
+  out.write_char('}')
+}
+
+///|
 /// Render timed lines as ASS v4+ without guessing syllable timings.
 /// Boundaries round to the nearest centisecond, with a one-centisecond minimum.
 /// Literal braces and backslashes become fullwidth characters to keep lyrics
@@ -76,7 +103,7 @@ pub fn render(
       "Dialogue: 0,\{stamp(start)},\{stamp(end)},\{style},,0,0,0,,",
     )
     let guide = pronunciation(cue.text, settings.guide, dictionary)
-    if !guide.is_empty() {
+    if !guide.is_empty() && settings.placement is Above {
       out.write_string(
         "{\\fs\{settings.size/2}\\bord2\\1c\{bgr(settings.base)}&}",
       )
@@ -89,7 +116,7 @@ pub fn render(
       // Subtract rounded absolute times so that even hundreds of units
       // occupy exactly the event duration. Don't stretch sub-frame units.
       let mut cursor = centiseconds(cue.marks[0].start_ms)
-      if cursor > start {
+      if cursor > start && !(settings.effect is Focus) {
         out.write_string("{\\k\{cursor - start}}\u{200B}")
       }
       for i, mark in cue.marks {
@@ -98,10 +125,22 @@ pub fn render(
         } else {
           centiseconds(cue.marks[i + 1].start_ms)
         }
-        out.write_string("{\\kf\{next - cursor}}")
+        match settings.effect {
+          Sweep => out.write_string("{\\kf\{next - cursor}}")
+          Step => out.write_string("{\\k\{next - cursor}}")
+          Focus => focus_tag(out, settings, cursor - start, next - start)
+        }
         write_text(out, mark.text)
         cursor = next
       }
+    }
+    if !guide.is_empty() && settings.placement is Below {
+      // The final syllable must not stretch into the pronunciation line.
+      if !cue.marks.is_empty() && !(settings.effect is Focus) {
+        out.write_string("{\\k0}")
+      }
+      out.write_string("\\N{\\rDefault\\fs\{settings.size/2}\\bord2}")
+      write_text(out, guide)
     }
     out.write_char('\n')
   }

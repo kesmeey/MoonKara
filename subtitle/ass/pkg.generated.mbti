@@ -6,17 +6,25 @@ import {
 }
 
 // Values
-pub fn defaults(guide? : Guide) -> Style
+pub fn defaults(guide? : Guide, effect? : Effect, placement? : Placement) -> Style
+
+pub fn preset(Preset) -> Style
 
 pub fn pronunciation(String, Guide, Map[String, String]) -> String
 
 pub fn render(Array[@timeline.Cue], settings? : Style, dictionary? : Map[String, String]) -> String
 
-pub fn style(String, String, Int32, Guide) -> Style?
+pub fn style(String, String, Int32, Guide, effect? : Effect, placement? : Placement) -> Style?
 
 // Errors
 
 // Types and methods
+pub(all) enum Effect {
+  Sweep
+  Step
+  Focus
+}
+
 pub(all) enum Guide {
   Off
   Hiragana
@@ -24,11 +32,24 @@ pub(all) enum Guide {
   Romaji
 }
 
+pub(all) enum Placement {
+  Above
+  Below
+}
+
+pub(all) enum Preset {
+  Starlight
+  Sakura
+  Aurora
+}
+
 pub struct Style {
   base : String
   accent : String
   size : Int32
   guide : Guide
+  effect : Effect
+  placement : Placement
 }
 
 // Type aliases

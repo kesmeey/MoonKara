@@ -34,6 +34,30 @@ fn Studio::preference_labels(self : Studio) -> Unit {
   title("preferences", heading)
   text("prefsTitle", heading)
   title("prefsClose", l.pick("关闭", "閉じる", "Close"))
+  attr(
+    "prefsPresets",
+    "aria-label",
+    l.pick("样式模板", "プリセット", "Style presets"),
+  )
+  text("presetStarlight", l.pick("星光", "星明かり", "Starlight"))
+  text("presetSakura", l.pick("樱花", "桜", "Sakura"))
+  text("presetAurora", l.pick("极光", "オーロラ", "Aurora"))
+  text(
+    "prefsEffectLabel",
+    l.pick("逐字效果", "歌詞エフェクト", "Karaoke effect"),
+  )
+  text("prefsSweep", l.pick("连续扫光", "ワイプ", "Sweep"))
+  text("prefsStep", l.pick("逐字跳色", "順に色を変更", "Step"))
+  text(
+    "prefsFocus",
+    l.pick("当前字高亮", "現在の文字のみ", "Current unit"),
+  )
+  text(
+    "prefsPlacementLabel",
+    l.pick("注音位置", "読みの位置", "Reading position"),
+  )
+  text("prefsAbove", l.pick("歌词上方", "歌詞の上", "Above"))
+  text("prefsBelow", l.pick("歌词下方", "歌詞の下", "Below"))
   text(
     "prefsGuideLabel",
     l.pick("日语注音", "日本語の読み方", "Japanese reading"),
@@ -48,12 +72,9 @@ fn Studio::preference_labels(self : Studio) -> Unit {
   )
   text(
     "prefsAccentLabel",
-    l.pick("扫光颜色", "歌唱後の色", "Sung color"),
+    l.pick("高亮颜色", "強調色", "Highlight color"),
   )
-  text(
-    "prefsBaseLabel",
-    l.pick("未唱颜色", "歌唱前の色", "Unsung color"),
-  )
+  text("prefsBaseLabel", l.pick("基础颜色", "基本色", "Base color"))
   text(
     "prefsDictLabel",
     l.pick("自定义读音词典", "ユーザー辞書", "Custom readings"),
@@ -76,9 +97,31 @@ fn Studio::preference_labels(self : Studio) -> Unit {
 }
 
 ///|
-fn color_labels() -> Unit {
+fn effect_name(effect : @ass.Effect) -> String {
+  match effect {
+    Sweep => "sweep"
+    Step => "step"
+    Focus => "focus"
+  }
+}
+
+///|
+fn placement_name(placement : @ass.Placement) -> String {
+  match placement {
+    Above => "above"
+    Below => "below"
+  }
+}
+
+///|
+fn show_style() -> Unit {
   text("prefsBaseHex", value("prefsBase").to_upper())
   text("prefsAccentHex", value("prefsAccent").to_upper())
+  disable("prefsPlacement", value("prefsGuide") == "off")
+  match read_style() {
+    Some(settings) => style_sample(settings)
+    None => markup("prefsSample", "")
+  }
 }
 
 ///|
@@ -90,28 +133,46 @@ fn fill_style(settings : @ass.Style) -> Unit {
     Romaji => "romaji"
   }
   set_value("prefsGuide", mode)
+  set_value("prefsEffect", effect_name(settings.effect))
+  set_value("prefsPlacement", placement_name(settings.placement))
   set_value("prefsBase", settings.base)
   set_value("prefsAccent", settings.accent)
   set_value("prefsSize", settings.size.to_string())
-  color_labels()
+  show_style()
 }
 
 ///|
-/// Keep all edits in the dialog until both style and readings are valid.
-fn Studio::apply_preferences(self : Studio) -> Unit {
+fn read_style() -> @ass.Style? {
   let guide : @ass.Guide = match value("prefsGuide") {
     "hiragana" => Hiragana
     "katakana" => Katakana
     "romaji" => Romaji
     _ => Off
   }
-  guard @ass.style(
-      value("prefsBase"),
-      value("prefsAccent"),
-      integer("prefsSize"),
-      guide,
-    )
-    is Some(settings) else {
+  let effect : @ass.Effect = match value("prefsEffect") {
+    "step" => Step
+    "focus" => Focus
+    _ => Sweep
+  }
+  let placement : @ass.Placement = if value("prefsPlacement") == "below" {
+    Below
+  } else {
+    Above
+  }
+  @ass.style(
+    value("prefsBase"),
+    value("prefsAccent"),
+    integer("prefsSize"),
+    guide,
+    effect~,
+    placement~,
+  )
+}
+
+///|
+/// Keep all edits in the dialog until both style and readings are valid.
+fn Studio::apply_preferences(self : Studio) -> Unit {
+  guard read_style() is Some(settings) else {
     text(
       "prefsError",
       self.locale.pick(
@@ -146,8 +207,15 @@ fn Studio::wire_preferences(self : Studio) -> Unit {
     text("prefsError", "")
     preferences_dialog(true)
   })
-  on("prefsBase", "input", color_labels)
-  on("prefsAccent", "input", color_labels)
+  for id in ["prefsBase", "prefsAccent", "prefsSize"] {
+    on(id, "input", show_style)
+  }
+  for id in ["prefsGuide", "prefsPlacement", "prefsEffect"] {
+    on(id, "change", show_style)
+  }
+  on("presetStarlight", "click", fn() { fill_style(@ass.preset(Starlight)) })
+  on("presetSakura", "click", fn() { fill_style(@ass.preset(Sakura)) })
+  on("presetAurora", "click", fn() { fill_style(@ass.preset(Aurora)) })
   on("prefsTab", "click", insert_dictionary_tab)
   on("prefsReset", "click", fn() {
     fill_style(@ass.defaults())

@@ -1,7 +1,18 @@
 #prefs{width:min(530px,94vw);max-height:92vh;max-height:92dvh;overflow:auto;padding:18px 24px 22px;box-shadow:0 22px 84px #05041296;scrollbar-width:thin}
-#prefs .prefsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;margin:12px 0 18px}
+#prefs .prefsPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#prefs .prefsPresets button{height:33px;padding-inline:6px;gap:6px;font-size:13px}
+#prefs .prefsPresets button::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--swatch);box-shadow:0 0 9px color-mix(in srgb,var(--swatch) 30%,transparent)}
+#presetStarlight{--swatch:#ffdb5c}
+#presetSakura{--swatch:#ff89ab}
+#presetAurora{--swatch:#70f2d0}
+#prefsSample{display:grid;place-items:center;min-height:72px;background:linear-gradient(135deg,#282940,#161628);border:1px solid #404052;border-radius:9px;font-size:calc(22px * var(--scale));font-weight:700;line-height:1.38;color:var(--base);padding:4px}
+#prefsSample .guide{display:block;font-size:.53em;line-height:1.6;font-weight:600}
+#prefsSample .sweep{color:transparent;background:linear-gradient(90deg,var(--accent) var(--fill),var(--base) var(--fill));background-clip:text;-webkit-background-clip:text}
+.readingPair{display:inline-flex;vertical-align:middle;flex-direction:column;text-align:center;max-width:100%;overflow-wrap:anywhere}
+#prefs .prefsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:12px 0 14px}
 #prefs .prefsGrid label{display:grid;gap:6px;align-content:end}
-#prefs .prefsGrid select,#prefsSize,#prefs .prefsColor{width:100%;height:40px;color:#f3efff;font-size:14px;background:#13131f}
+#prefs .prefsGrid select,#prefsSize,#prefs .prefsColor{width:100%;height:36px;color:#f3efff;font-size:14px;background:#13131f}
+#prefs .prefsGrid select:disabled{opacity:.48;cursor:default}
 #prefs .prefsColor{display:flex;align-items:center;gap:9px;border:1px solid #404052;border-radius:9px;padding:5px 9px;cursor:pointer;font:14px Consolas,monospace}
 #prefs input[type=color]{appearance:none;width:30px;height:25px;padding:0;border:0;border-radius:5px;cursor:pointer;background:none}
 #prefs input[type=color]::-webkit-color-swatch-wrapper{padding:0}
@@ -19,6 +30,9 @@
 @media(max-width:555px){
   #prefs{padding:12px 14px 16px}
   #prefs .prefsGrid{gap:11px 9px}
+  #prefs .prefsPresets button{font-size:12px;padding:0 2px;gap:4px}
+  #prefs .prefsGrid label{min-width:0}
+  #prefs .prefsGrid select{font-size:13px;padding-inline:4px}
   #prefs .prefsColor{padding:5px 7px;font-size:13px;gap:6px}
   #prefs .prefsFooter button{font-size:13px;padding-inline:8px}
   #prefs input[type=color]{width:25px}

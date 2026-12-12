@@ -7,16 +7,67 @@ pub(all) enum Guide {
 }
 
 ///|
+pub(all) enum Effect {
+  Sweep
+  Step
+  Focus
+}
+
+///|
+pub(all) enum Placement {
+  Above
+  Below
+}
+
+///|
+pub(all) enum Preset {
+  Starlight
+  Sakura
+  Aurora
+}
+
+///|
 pub struct Style {
   base : String
   accent : String
   size : Int32
   guide : Guide
+  effect : Effect
+  placement : Placement
 }
 
 ///|
-pub fn defaults(guide~ : Guide = Off) -> Style {
-  { base: "#FFFFFF", accent: "#FFDB5C", size: 72, guide, }
+pub fn defaults(
+  guide~ : Guide = Off,
+  effect~ : Effect = Sweep,
+  placement~ : Placement = Above,
+) -> Style {
+  { base: "#FFFFFF", accent: "#FFDB5C", size: 72, guide, effect, placement, }
+}
+
+///|
+pub fn preset(name : Preset) -> Style {
+  match name {
+    Starlight => defaults()
+    Sakura =>
+      {
+        base: "#FFF4F7",
+        accent: "#FF89AB",
+        size: 76,
+        guide: Hiragana,
+        effect: Step,
+        placement: Above,
+      }
+    Aurora =>
+      {
+        base: "#E2E9FF",
+        accent: "#70F2D0",
+        size: 68,
+        guide: Romaji,
+        effect: Focus,
+        placement: Below,
+      }
+  }
 }
 
 ///|
@@ -36,11 +87,20 @@ pub fn style(
   accent : String,
   size : Int32,
   guide : Guide,
+  effect~ : Effect = Sweep,
+  placement~ : Placement = Above,
 ) -> Style? {
   guard rgb(base) && rgb(accent) && size >= 36 && size <= 108 else {
     return None
   }
-  Some({ base: base.to_upper(), accent: accent.to_upper(), size, guide, })
+  Some({
+    base: base.to_upper(),
+    accent: accent.to_upper(),
+    size,
+    guide,
+    effect,
+    placement,
+  })
 }
 
 ///|
