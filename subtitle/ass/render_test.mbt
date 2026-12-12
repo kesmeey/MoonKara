@@ -1,8 +1,8 @@
 ///|
 test "line timings round across minute and hour boundaries" {
   let cues : Array[@timeline.Cue] = [
-    { start_ms: 1234, end_ms: 59995, text: "君と,歩く", },
-    { start_ms: 59995, end_ms: 3599999, text: "春の空 🎵", },
+    { start_ms: 1234, end_ms: 59995, text: "君と,歩く", marks: [], },
+    { start_ms: 59995, end_ms: 3599999, text: "春の空 🎵", marks: [], },
   ]
   assert_true(
     @ass.render(cues).has_suffix(
@@ -18,6 +18,7 @@ test "lyrics cannot inject ASS overrides, escapes or additional events" {
       start_ms: 0,
       end_ms: 1,
       text: "{\\b1}歌\\N\r\nDialogue: 0,\r花\n星\u0000空",
+      marks: [],
     },
   ]
   assert_true(

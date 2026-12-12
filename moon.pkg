@@ -1,4 +1,5 @@
 import {
+  "moonbitlang/core/int",
   "kesmeey/moonkara/lyrics/lrc",
   "kesmeey/moonkara/timeline",
   "kesmeey/moonkara/subtitle/ass",

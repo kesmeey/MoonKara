@@ -11,9 +11,16 @@ pub(all) struct Cue {
   start_ms : Int32
   end_ms : Int32
   text : String
+  marks : Array[Mark]
 }
+pub fn Cue::unit_end(Self, Int32) -> Int32
 
 pub(all) struct Line {
+  start_ms : Int32
+  text : String
+}
+
+pub(all) struct Mark {
   start_ms : Int32
   text : String
 }

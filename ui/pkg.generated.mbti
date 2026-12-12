@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/ui"
+
+import {
+  "kesmeey/moonkara",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) enum Locale {
+  Zh
+  Ja
+  En
+}
+pub fn Locale::diagnostic(Self, @moonkara.ImportError) -> String
+pub fn Locale::help(Self) -> String
+pub fn Locale::pick(Self, String, String, String) -> String
+pub fn Locale::reason(Self, String) -> String
+
+// Type aliases
+
+// Traits

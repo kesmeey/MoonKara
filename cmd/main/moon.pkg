@@ -1,5 +1,6 @@
 import {
   "kesmeey/moonkara",
+  "kesmeey/moonkara/ui",
   "moonbitlang/core/env",
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/stdio",

@@ -50,3 +50,8 @@ jobs:
             exit 1
           fi
           cmp _build/hoshi.ass _build/original.ass
+          run_cli convert examples/hoshi.kara.lrc _build/karaoke.ass
+          grep -Fq '{\kf34}夜' _build/karaoke.ass
+          run_cli convert examples/hoshi.kara.lrc _build/normalized.lrc
+          run_cli convert _build/normalized.lrc _build/roundtrip.ass
+          cmp _build/karaoke.ass _build/roundtrip.ass

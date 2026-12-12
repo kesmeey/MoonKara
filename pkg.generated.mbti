@@ -21,7 +21,9 @@ pub(all) enum ImportError {
 pub struct Project {
   cues : Array[@timeline.Cue]
 }
+pub fn Project::timed_count(Self) -> Int32
 pub fn Project::to_ass(Self) -> String
+pub fn Project::to_lrc(Self) -> String
 
 // Type aliases
 

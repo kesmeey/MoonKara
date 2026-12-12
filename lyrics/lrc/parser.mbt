@@ -6,15 +6,37 @@ pub(all) struct Issue {
 }
 
 ///|
+/// An absolute timestamp and the original text up to the next mark.
+pub(all) struct Mark {
+  start_ms : Int32
+  text : String
+}
+
+///|
+/// Plain LRC has no marks. A trailing enhanced tag supplies an explicit end.
+pub(all) struct Entry {
+  start_ms : Int32
+  text : String
+  marks : Array[Mark]
+  end_ms : Int32?
+  line : Int32
+}
+
+///|
 pub(all) struct Document {
-  lines : Array[@timeline.Line]
+  lines : Array[Entry]
   issues : Array[Issue]
 }
 
 ///|
-/// Fields are bounded to five digits before conversion.
-fn digits(field : StringView) -> Int32? {
-  guard !field.is_empty() && field.length() <= 5 else { return None }
+priv struct Parser {
+  doc : Document
+  mut offset : Int32?
+}
+
+///|
+fn digits(field : StringView, limit~ : Int32 = 5) -> Int32? {
+  guard !field.is_empty() && field.length() <= limit else { return None }
   let mut value = 0
   for c in field {
     guard c.is_ascii_digit() else { return None }
@@ -43,14 +65,64 @@ fn timestamp(tag : StringView) -> Int32? {
   guard seconds.length() == 2 else { return None }
   guard digits(seconds) is Some(sec) else { return None }
   let tail = sec * 1000 + ms
-  guard sec < 60 && min <= (2147483647 - tail) / 60000 else { return None }
+  guard sec < 60 && min <= (@int.MAX_VALUE - tail) / 60000 else { return None }
   Some(min * 60000 + tail)
 }
 
 ///|
+fn parse_offset(field : StringView) -> Int32? {
+  let (sign, value) = if field.strip_prefix("-") is Some(rest) {
+    (-1, rest)
+  } else if field.strip_prefix("+") is Some(rest) {
+    (1, rest)
+  } else {
+    (1, field)
+  }
+  guard digits(value, limit=7) is Some(ms) && ms <= 3600000 else { return None }
+  Some(sign * ms)
+}
+
+///|
+/// Keep literal angle brackets and spaces by slicing the original string
+/// only at timestamp tags. Each slice is measured in UTF-16 code units.
+fn parse_marks(text : StringView, start : Int32) -> (Array[Mark], Int32?)? {
+  let marks : Array[Mark] = []
+  let mut time = start
+  let mut from = 0
+  for part in text.split("<").drop(1) {
+    let tag = part.split_once(">").map(pair => pair.0).unwrap_or(part)
+    let prefix = tag.trim_start(chars="+-").iter().next()
+    if !(prefix is Some(c) && c.is_ascii_digit() && tag.contains(":")) {
+      continue
+    }
+    guard tag.length() < part.length() && timestamp(tag) is Some(ms) else {
+      return None
+    }
+    let open = part.start_offset() - text.start_offset() - 1
+    if open == 0 {
+      guard ms >= start else { return None }
+    } else {
+      guard ms > time && open > from else { return None }
+      marks.push({ start_ms: time, text: text[from:open].to_owned(), })
+    }
+    from = open + tag.length() + 2
+    time = ms
+  }
+  if from == text.length() {
+    guard !marks.is_empty() else { return None }
+    return Some((marks, Some(time)))
+  }
+  if from > 0 {
+    marks.push({ start_ms: time, text: text[from:].to_owned(), })
+  }
+  Some((marks, None))
+}
+
+///|
 /// Each valid tag contributes one line. Keep bracketed lyrics such as
-/// [合唱] following a timestamp. Enhanced LRC needs a different data model.
-fn parse_line(raw : StringView, line : Int32, doc : Document) -> Unit {
+/// [合唱] following a timestamp.
+fn Parser::parse_line(self : Parser, raw : StringView, line : Int32) -> Unit {
+  let doc = self.doc
   let mut rest = raw.trim()
   let starts = []
   let previous_issues = doc.issues.length()
@@ -61,10 +133,15 @@ fn parse_line(raw : StringView, line : Int32, doc : Document) -> Unit {
     }
     if timestamp(tag) is Some(ms) {
       starts.push(ms)
-    } else if tag.split_once(":") is Some((key, _)) {
+    } else if tag.split_once(":") is Some((key, value)) {
       match key.to_lower().to_owned() {
         "ar" | "al" | "ti" | "au" | "by" | "re" | "ve" | "length" | "la" => ()
-        "offset" => doc.issues.push({ line, message: "unsupported_offset", })
+        "offset" =>
+          if self.offset is None && parse_offset(value.trim()) is Some(ms) {
+            self.offset = Some(ms)
+          } else {
+            doc.issues.push({ line, message: "invalid_offset", })
+          }
         _ => {
           let numeric = key.iter().next() is Some(c) && c.is_ascii_digit()
           let message = if numeric {
@@ -92,27 +169,63 @@ fn parse_line(raw : StringView, line : Int32, doc : Document) -> Unit {
     }
     return
   }
-  for part in rest.split("<").drop(1) {
-    if part.split_once(">") is Some((tag, _)) && timestamp(tag) is Some(_) {
-      doc.issues.push({ line, message: "unsupported_tag", })
-      return
-    }
+  guard parse_marks(rest, starts[0]) is Some((marks, end_ms)) else {
+    doc.issues.push({ line, message: "invalid_mark", })
+    return
   }
-  let text = rest.to_owned()
+  if starts.length() > 1 && !marks.is_empty() {
+    doc.issues.push({ line, message: "ambiguous_marks", })
+    return
+  }
+  let text = if marks.is_empty() {
+    rest.to_owned()
+  } else {
+    marks.map(m => m.text).join("")
+  }
   for start_ms in starts {
-    doc.lines.push({ start_ms, text, })
+    doc.lines.push({ start_ms, text, marks, end_ms, line, })
   }
 }
 
 ///|
-/// Parse line-level LRC in chronological order, preserving ties.
-/// Offset tags are reported and leave the original timestamps unchanged.
+/// Positive offsets advance display. Validate the earliest and latest
+/// timestamp before subtracting to avoid wrapping an Int32.
+fn apply_offset(doc : Document, offset : Int32) -> Document {
+  if offset == 0 {
+    return doc
+  }
+  let lines = []
+  for entry in doc.lines {
+    let last = match (entry.end_ms, entry.marks.last()) {
+      (Some(ms), _) => ms
+      (None, Some(mark)) => mark.start_ms
+      (None, None) => entry.start_ms
+    }
+    if entry.start_ms < offset || (offset < 0 && last > @int.MAX_VALUE + offset) {
+      doc.issues.push({ line: entry.line, message: "offset_out_of_range", })
+      continue
+    }
+    lines.push({
+      ..entry,
+      start_ms: entry.start_ms - offset,
+      marks: entry.marks.map(m => { ..m, start_ms: m.start_ms - offset, }),
+      end_ms: entry.end_ms.map(ms => ms - offset),
+    })
+  }
+  doc.issues.mut_view().stable_sort_by((a, b) => a.line.compare(b.line))
+  { lines, issues: doc.issues, }
+}
+
+///|
+/// Normalize the document offset once, including tags after the lyrics.
+/// Stable chronological order preserves ties and original source numbers.
 pub fn parse(input : String) -> Document {
-  let doc : Document = { lines: [], issues: [], }
+  let parser : Parser = { doc: { lines: [], issues: [], }, offset: None, }
   for i, raw in input.split("\n") {
     let row = if i == 0 { raw.trim_start(chars="\u{FEFF}") } else { raw }
-    parse_line(row, i + 1, doc)
+    parser.parse_line(row, i + 1)
   }
+  let doc = apply_offset(parser.doc, parser.offset.unwrap_or(0))
   doc.lines.mut_view().stable_sort_by((a, b) => a.start_ms.compare(b.start_ms))
   doc
 }

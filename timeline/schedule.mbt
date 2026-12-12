@@ -25,7 +25,12 @@ pub fn schedule(lines : Array[Line]) -> Result[Array[Cue], Int32] {
       next_start.min(limit)
     }
     for k in i..<next {
-      cues.push({ start_ms: start, end_ms: end, text: lines[k].text, })
+      cues.push({
+        start_ms: start,
+        end_ms: end,
+        text: lines[k].text,
+        marks: [],
+      })
     }
     i = next
   }

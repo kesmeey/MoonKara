@@ -10,6 +10,7 @@ let header : String =
   #|[V4+ Styles]
   #|Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
   #|Style: Default,Noto Sans CJK JP,72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
+  #|Style: Karaoke,Noto Sans CJK JP,72,&H005CDBFF,&H00FFFFFF,&H0019110F,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
   #|
   #|[Events]
   #|Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -63,10 +64,30 @@ pub fn render(cues : Array[@timeline.Cue]) -> String {
   for cue in cues {
     let start = centiseconds(cue.start_ms)
     let end = centiseconds(cue.end_ms).max(start + 1)
+    let style = if cue.marks.is_empty() { "Default" } else { "Karaoke" }
     out.write_string(
-      "Dialogue: 0,\{stamp(start)},\{stamp(end)},Default,,0,0,0,,",
+      "Dialogue: 0,\{stamp(start)},\{stamp(end)},\{style},,0,0,0,,",
     )
-    write_text(out, cue.text)
+    if cue.marks.is_empty() {
+      write_text(out, cue.text)
+    } else {
+      // Subtract rounded absolute times so that even hundreds of units
+      // occupy exactly the event duration. Don't stretch sub-frame units.
+      let mut cursor = centiseconds(cue.marks[0].start_ms)
+      if cursor > start {
+        out.write_string("{\\k\{cursor - start}}\u{200B}")
+      }
+      for i, mark in cue.marks {
+        let next = if i + 1 == cue.marks.length() {
+          end
+        } else {
+          centiseconds(cue.marks[i + 1].start_ms)
+        }
+        out.write_string("{\\kf\{next - cursor}}")
+        write_text(out, mark.text)
+        cursor = next
+      }
+    }
     out.write_char('\n')
   }
   out.to_string()

@@ -1,0 +1,98 @@
+///|
+/// UI language is independent from the language of the input lyrics.
+pub(all) enum Locale {
+  Zh
+  Ja
+  En
+}
+
+///|
+pub fn Locale::pick(
+  self : Locale,
+  zh : String,
+  ja : String,
+  en : String,
+) -> String {
+  match self {
+    Zh => zh
+    Ja => ja
+    En => en
+  }
+}
+
+///|
+pub fn Locale::help(self : Locale) -> String {
+  let about = self.pick(
+    "检查逐行或逐字 LRC，导出扫光字幕或校准后的歌词", "LRC・拡張 LRC を確認し、カラオケ字幕や補正済み歌詞を書き出します",
+    "Check ordinary or enhanced LRC and export karaoke subtitles or normalized lyrics",
+  )
+  let note = self.pick(
+    "请指定新的输出文件，已有文件不会被覆盖。", "既存のファイルは上書きしません。新しい出力先を指定してください。",
+    "Choose a new output path. Existing files are never overwritten.",
+  )
+  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n\n\{note}\n"
+}
+
+///|
+pub fn Locale::reason(self : Locale, code : String) -> String {
+  match code {
+    "invalid_timestamp" =>
+      self.pick(
+        "时间标签无效", "タイムタグが無効です", "Invalid timestamp",
+      )
+    "missing_timestamp" =>
+      self.pick(
+        "缺少时间标签", "タイムタグがありません", "Missing timestamp",
+      )
+    "invalid_offset" =>
+      self.pick(
+        "offset 只能出现一次，须为 ±3600000 内的整数毫秒", "offset は ±3600000 以内の整数（ミリ秒）を一度だけ指定してください",
+        "Use a single integer offset within ±3600000 ms",
+      )
+    "offset_out_of_range" =>
+      self.pick(
+        "偏移后的时间超出有效范围", "補正後の時刻が範囲外です",
+        "Time out of range after offset",
+      )
+    "invalid_mark" =>
+      self.pick(
+        "逐字标签须从行首时间或之后开始，按时间递增并包含歌词",
+        "単語の時刻は行の開始以降、昇順で歌詞を付けてください",
+        "Use increasing word times at or after the line start, with lyrics between tags",
+      )
+    "ambiguous_marks" =>
+      self.pick(
+        "逐字歌词每行只能有一个行首时间", "拡張 LRC の行頭時刻は一つだけ指定してください",
+        "Enhanced lyrics need one line start per row",
+      )
+    "unsupported_tag" =>
+      self.pick(
+        "不支持的标签", "未対応のタグです", "Unsupported tag",
+      )
+    _ => code
+  }
+}
+
+///|
+pub fn Locale::diagnostic(
+  self : Locale,
+  error : @moonkara.ImportError,
+) -> String {
+  match error {
+    InvalidLines(issues) => {
+      let messages = issues.map(issue => {
+        let n = issue.line
+        let label = self.pick("第 \{n} 行", "\{n} 行目", "Line \{n}")
+        label + " · " + self.reason(issue.message)
+      })
+      messages.join("\n")
+    }
+    EmptyLyrics =>
+      self.pick(
+        "没有带时间的歌词", "時間付きの歌詞がありません", "No timed lyrics found",
+      )
+    InvalidStart(ms) =>
+      self.pick("无效起点", "開始時刻が無効です", "Invalid start") +
+      " \{ms} ms"
+  }
+}
