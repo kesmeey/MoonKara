@@ -1,4 +1,43 @@
 ///|
+test "voiceless singing onset uses only free context and clips the preceding line" {
+  guard @moonkara.plan_plain("あ\nかた", 325, {}) is Ok(plan) else {
+    fail("plan")
+  }
+  let labels = Array::make(16, 29)
+  labels[3] = 1
+  labels[8] = 11 // k has four blank frames of lead-in.
+  labels[9] = 1
+  labels[11] = 20 // t has only one blank frame; keep the CTC center.
+  labels[12] = 1
+  assert_true(plan.push_window(Some(singing_peaks(labels))) is Ok(_))
+  guard plan.finish() is Ok(song) else { fail("finish") }
+  assert_eq(song.cues[0].marks[0].start_ms, 72)
+  assert_eq(song.cues[0].end_ms, 132)
+  assert_eq(song.cues[1].start_ms, 132)
+  assert_eq(song.cues[1].marks.map(m => m.start_ms), [132, 232])
+  assert_true(plan.weak_marks().is_empty())
+}
+
+///|
+test "consonant correction never crosses a skipped window or affects Kaiwa" {
+  guard @moonkara.plan_plain("か", 13005, {}) is Ok(plan) else { fail("plan") }
+  assert_true(plan.push_window(None) is Ok(_))
+  let right = Array::make(200, 29)
+  right[51] = 11
+  right[52] = 1
+  assert_true(plan.push_window(Some(singing_peaks(right))) is Ok(_))
+  guard plan.finish() is Ok(song) else { fail("finish") }
+  assert_eq(song.cues[0].marks[0].start_ms, 10032)
+  guard @moonkara.plan_plain("け", 145, {}, singing=false) is Ok(kana) else {
+    fail("speech")
+  }
+  // Kaiwa label 19 is a whole kana, not Latin s.
+  assert_true(kana.push_window(Some(peaks([0, 0, 0, 0, 0, 19, 0]))) is Ok(_))
+  guard kana.finish() is Ok(speech) else { fail("speech") }
+  assert_eq(speech.cues[0].marks[0].start_ms, 112)
+}
+
+///|
 test "a supported line still reports an individual weak unit, with no partial or duplicate evidence" {
   guard @moonkara.plan_plain("あ\nいう", 145, {}) is Ok(plan) else {
     fail("plan")

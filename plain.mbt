@@ -177,6 +177,33 @@ pub fn PlainPlan::push_window(
 }
 
 ///|
+/// NextFire's winning frame for a voiceless consonant can come after
+/// audible friction or closure. Return up to two frames of that lead-in
+/// to the consonant, but only across an actual gap in the forced path.
+/// Never borrow frames from a previous target or a skipped silent window.
+fn PlainPlan::onset(
+  self : PlainPlan,
+  spans : Array[@ctc.Span],
+  i : Int32,
+) -> Int32 {
+  let frame = spans[i].start_frame
+  let center = frame * 20 + 12
+  // NextFire Latin labels c, f, h, k, p, s, t. Kaiwa predicts whole kana.
+  guard self.width == 32 &&
+    self.targets[i] is (3 | 6 | 8 | 11 | 16 | 19 | 20) &&
+    frame >= 4 &&
+    (i == 0 || frame - spans[i - 1].end_frame >= 4) else {
+    return center
+  }
+  for t in (frame - 2)..<frame {
+    if self.scores[t][self.targets[i]].is_neg_inf() {
+      return center
+    }
+  }
+  center - 40
+}
+
+///|
 /// Solve one global path, allowing a lyric line to cross any chunk seam.
 /// No partial track escapes if even one line lacks acoustic support.
 pub fn PlainPlan::finish(self : PlainPlan) -> Result[Project, PlainError] {
@@ -198,13 +225,13 @@ pub fn PlainPlan::finish(self : PlainPlan) -> Result[Project, PlainError] {
       weak.push((i, unit))
     }
     let marks : Array[@timeline.Mark] = p.pieces.mapi((j, piece) => {
-      let span = spans[base + p.offsets[j]]
-      { start_ms: span.start_frame * 20 + 12, text: piece, }
+      start_ms: self.onset(spans, base + p.offsets[j]),
+      text: piece,
     })
     base += p.ids.length()
     let tail = spans[base - 1].end_frame * 20 + 100
     let limit = if base < spans.length() {
-      spans[base].start_frame * 20 + 12
+      self.onset(spans, base)
     } else {
       self.duration
     }
