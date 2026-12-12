@@ -19,6 +19,8 @@ Examples
   examples\hoshi.kara.lrc     逐字歌词 / 単語の時刻付き / Word timing
   examples\hoshi.lrc          逐行歌词 / 行の時刻付き / Line timing
   examples\hoshi.txt          纯文本 / テキスト / Plain text
+  examples\hoshi-duet.moonkara.json   双轨振假名项目 / 振り仮名付きの 2 トラック / Two tracks with furigana
 
   .\cli\MoonKara.exe --lang ja check .\examples\hoshi.kara.lrc
   .\cli\MoonKara.exe convert .\examples\hoshi.kara.lrc hoshi.ass
+  .\cli\MoonKara.exe render .\examples\hoshi-duet.moonkara.json duet.ass

@@ -24,6 +24,14 @@ Start-Process .\dist\MoonKara.html
 5. **试听与调整。** 打开“单行循环”，将[波形时间轴](docs/timeline.md)放大到 2×、4× 或 8×，拖动分界线。方向键每次移动 10 毫秒，按住 Shift 则移动 1 毫秒。普通 LRC 可以边听边按 T 手动打点。相邻单元共享边界，每次调整都可以撤销。
 6. **设置样式与保存。** 点“样式”预览[星光、樱花和极光模板](docs/styles.md)，选择连续扫光、逐字跳色或当前字高亮。点“字幕位置”，在画面九宫格中选定位置。点“LRC”保存时间，点“导出 ASS”保存带位置和样式的字幕。预览背景不会写进字幕，浏览器与播放器的字体和断行可能略有差异。
 
+## 多轨歌词与振假名
+
+点“项目”导入[《星の帰り道》双轨示例](examples/hoshi-duet.moonkara.json)，即可静音预览带振假名的主歌词和上方的和声。也可以在“管理轨道”中添加译文、对唱或自己的 LRC，最多同时编辑四条歌词轨。各轨共用播放进度，可独立设置时间、位置、效果和读音。点放大镜预览查找替换，应用后可一次撤销。
+
+点“样式”后将日语注音选为[逐词振假名](docs/ruby.md)。汉字上方或下方会显示对应的假名，复合词可以共用一组读音，原有逐字打点保持不变。展开“描边、阴影与渐变”可设置文字轮廓、阴影、淡入淡出时长和逐字渐变终色。
+
+“导出 ASS”会合并所有可见轨道，“LRC”只导出当前轨的时间和文字。要保留全部可编辑内容，请导出项目文件。分轨操作与查找替换的限制见[多轨编辑](docs/tracks.md)。
+
 ## 日语注音
 
 工作台可在歌词上方或下方显示整行平假名、片假名或罗马音。内置小型歌词词表优先匹配复合词，未识别的汉字保留原文。人名、多音词和特殊唱法可以在“样式”里手动指定。词典使用 UTF-8，每行写原文和假名，中间用一个制表符分隔。
@@ -69,13 +77,16 @@ Start-Process .\dist\MoonKara.html
 .\dist\MoonKara.exe align examples/hoshi.txt soundtrack.wav plain-draft.lrc
 .\dist\MoonKara.exe align examples/hoshi.lrc vocals.wav draft.lrc
 .\dist\MoonKara.exe guide examples/hoshi.kara.lrc guide.ass hira
+.\dist\MoonKara.exe guide examples/hoshi.kara.lrc ruby.ass ruby
+.\dist\MoonKara.exe render examples/hoshi-duet.moonkara.json duet.ass
 .\dist\MoonKara.exe burn vocals.wav guide.ass song.mp4
 ```
 
 - [`batch`](docs/batch.md) 为多个 LRC 或整个目录批量导出 ASS。可用 `--preset` 选模板，也可用 `--style 项目文件` 套用工作台中保存的样式、字幕位置和自定义读音。
 - `extract` 通过 FFmpeg 提取第一个音轨，输出 44.1 kHz 双声道 16 位 PCM WAV。
 - `align` 接受纯文本或 LRC，使用 WAV 音量估算时间。`align` 和 `convert` 可输出 `.lrc` 或 `.ass`。声学模型入口位于工作台。
-- `guide` 输出带整行读音的 ASS，支持 `hira`、`kata`、`romaji`。可在命令末尾追加词典路径，例如 `words.tsv`。
+- `guide` 支持逐词振假名 `ruby` 或整行注音 `hira`、`kata`、`romaji`。可在命令末尾追加词典路径，例如 `words.tsv`。
+- `render` 根据项目文件中保存的位置、样式和读音，将可见轨道合并成一份 ASS。支持旧版单轨和新版多轨项目。
 - `burn` 接受本地视频或 WAV、ASS 和新的 MP4 路径。WAV 模式生成 1080p 深色背景。请自备匹配的录音或视频，并安装带 libass、libx264 和 AAC 的 FFmpeg。程序优先读取 `MOONKARA_FFMPEG` 环境变量，否则从 PATH 查找。也可以在 `.tools/ffmpeg.path` 写入可执行文件的完整路径，再运行 `.\dev.ps1`。
 
 输出不会覆盖已有文件。语言选项放在子命令前，支持 `zh`（默认）、`ja` 和 `en`。退出码 0 表示成功，1 表示文件或内容错误，2 表示参数错误。
@@ -99,7 +110,8 @@ Start-Process .\dist\MoonKara.html
 | [audio](audio) | 解码 WAV、提取音量包络、估计时间边界 |
 | [plain.mbt](plain.mbt) | 解析纯文本、整曲分块推理与全局路径回溯 |
 | [review.mbt](review.mbt) 与 [realign.mbt](realign.mbt) | 检查逐字时间与声学证据，限定重新对齐的行和音频范围 |
-| [workspace](workspace) | 版本化项目文件、位置和样式校验 |
+| [workspace](workspace) | 版本化单轨和多轨项目文件、位置和样式校验 |
+| [text_edit.mbt](text_edit.mbt) | 继承时间轴的平行歌词与保留打点的文字替换 |
 | [separation](separation) | STFT、双轨掩码、波形重建与后台推理 |
 | [timeline_edit.mbt](timeline_edit.mbt) | 逐字打点、边界拖动与最短持续时间检查 |
 | [lyrics/reading](lyrics/reading) | 日语词典、假名规范化和罗马音 |
@@ -125,3 +137,5 @@ node studio/smoke.mjs
 安装[可选的浏览器测试依赖](docs/plain.md#在本机复测)后，运行 `node studio/zoom_test.mjs` 检查缩放、播放跟随和触屏操作，运行 `node studio/session_test.mjs` 检查项目恢复。使用真实模型和自己的日语录音时，参见[局部重对齐回归测试](docs/realign.md#开发验证)。
 
 本机具备 FFmpeg 时，运行 `node studio/video_test.mjs` 可自动生成临时测试片段，检查横竖屏画面、播放同步、循环、九宫格定位和 ASS 导出。构建完成后在 Windows PowerShell 7 运行 `.\package-windows.ps1` 可生成并校验[便携包](docs/windows.md)。
+
+运行 `node studio/tracks_test.mjs` 可复测复合词的振假名、样式设置、跨轨撤销隔离、查找替换、多轨保存与导出以及三语窄屏布局。

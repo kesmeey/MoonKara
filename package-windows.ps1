@@ -71,6 +71,7 @@ $files = [ordered]@{
     'examples/hoshi.kara.lrc' = Join-Path $PSScriptRoot 'examples/hoshi.kara.lrc'
     'examples/hoshi.lrc' = Join-Path $PSScriptRoot 'examples/hoshi.lrc'
     'examples/hoshi.txt' = Join-Path $PSScriptRoot 'examples/hoshi.txt'
+    'examples/hoshi-duet.moonkara.json' = Join-Path $PSScriptRoot 'examples/hoshi-duet.moonkara.json'
 }
 foreach ($item in $files.GetEnumerator()) {
     $target = Join-Path $folder $item.Key

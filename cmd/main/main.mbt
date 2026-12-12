@@ -111,6 +111,16 @@ async fn run(
   } else {
     project.to_ass()
   }
+  write_result(locale, dest, result, report)
+}
+
+///|
+async fn write_result(
+  locale : @ui.Locale,
+  dest : String,
+  result : String,
+  report : String,
+) -> Unit {
   @fs.write_text(dest, result, create_mode=CreateNew) catch {
     err => {
       let hint = locale.pick(
@@ -128,6 +138,58 @@ async fn run(
     dest +
     "\n",
   )
+}
+
+///|
+async fn render_saved(
+  locale : @ui.Locale,
+  file : String,
+  dest : String,
+) -> Unit {
+  guard local_path(file) &&
+    local_path(dest) &&
+    dest.to_lower().has_suffix(".ass") else {
+    stop(locale.help(), 2)
+    return
+  }
+  let msg = locale.pick(
+    "无法打开项目，请使用有效的 MoonKara 项目文件（最大 16 MiB）。",
+    "16 MiB 以内の有効な MoonKara プロジェクトを選んでください。",
+    "Choose a valid MoonKara project up to 16 MiB.",
+  )
+  guard (@fs.kind(file) catch { _ => @fs.Unknown }) is Regular &&
+    (@fs.file_size(file) catch { _ => 16777217L }) <= 16777216L else {
+    stop(msg, 1)
+    return
+  }
+  let input = @fs.read_text(file) catch {
+    _ => {
+      stop(msg, 1)
+      return
+    }
+  }
+  guard @workspace.decode_mix(input) is Ok(mix) else {
+    stop(msg, 1)
+    return
+  }
+  if mix.tracks.any(t => t.visible && !(t.session.settings.guide is Off)) &&
+    load_lexicon(locale) is Err(reason) {
+    stop(reason, 1)
+    return
+  }
+  let tracks : Array[@ass.Track] = []
+  for t in mix.tracks {
+    if !t.visible {
+      continue
+    }
+    let s = t.session
+    guard @reading.dictionary(s.readings) is Ok(dictionary) else {
+      stop(msg, 1)
+      return
+    }
+    tracks.push({ cues: s.song.cues, settings: s.settings, dictionary, })
+  }
+  write_result(locale, dest, @ass.render_tracks(tracks), "")
 }
 
 ///|
@@ -169,6 +231,7 @@ async fn main {
   match rest {
     [] | ["-h"] | ["--help"] => @stdio.stdout.text.write(locale.help())
     ["check", path] => run(locale, path, None)
+    ["render", path, output] => render_saved(locale, path, output)
     ["batch", .. args] => batch_command(locale, args)
     ["burn", media, subtitles, output] =>
       export_media(locale, media, Burn(subtitles), output)
@@ -178,6 +241,7 @@ async fn main {
         "hira" => @ass.Hiragana
         "kata" => @ass.Katakana
         "romaji" => @ass.Romaji
+        "ruby" => @ass.Ruby
         _ => {
           stop(locale.help(), 2)
           return

@@ -45,7 +45,7 @@ pub fn Locale::help(self : Locale) -> String {
     "batch は複数の LRC ファイルや指定フォルダー直下の歌詞を ASS に変換します。starlight、sakura、aurora またはプロジェクトの書式を選べます。",
     "batch exports LRC files or folders (non-recursive) to ASS. Choose starlight, sakura, aurora or a saved project style.",
   )
-  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] batch [--preset NAME | --style PROJECT.moonkara.json] OUTPUT_DIR INPUT...\n  moonkara [--lang zh|ja|en] extract INPUT_AUDIO_OR_VIDEO OUTPUT.wav\n  moonkara [--lang zh|ja|en] align INPUT.lrc|INPUT.txt AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] guide INPUT.lrc OUTPUT.ass hira|kata|romaji [DICT.tsv]\n  moonkara [--lang zh|ja|en] burn INPUT_VIDEO_OR_WAV SUBTITLES.ass OUTPUT.mp4\n\n\{batch}\n\{extract}\n\{align}\n\{note}\n"
+  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] render PROJECT.moonkara.json OUTPUT.ass\n  moonkara [--lang zh|ja|en] batch [--preset NAME | --style PROJECT.moonkara.json] OUTPUT_DIR INPUT...\n  moonkara [--lang zh|ja|en] extract INPUT_AUDIO_OR_VIDEO OUTPUT.wav\n  moonkara [--lang zh|ja|en] align INPUT.lrc|INPUT.txt AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] guide INPUT.lrc OUTPUT.ass hira|kata|romaji|ruby [DICT.tsv]\n  moonkara [--lang zh|ja|en] burn INPUT_VIDEO_OR_WAV SUBTITLES.ass OUTPUT.mp4\n\n\{batch}\n\{extract}\n\{align}\n\{note}\n"
 }
 
 ///|
