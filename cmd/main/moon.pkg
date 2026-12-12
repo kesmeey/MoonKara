@@ -1,11 +1,19 @@
 import {
   "kesmeey/moonkara",
   "kesmeey/moonkara/audio",
+  "kesmeey/moonkara/lyrics/reading",
+  "kesmeey/moonkara/subtitle/ass",
   "kesmeey/moonkara/ui",
   "moonbitlang/core/env",
+  "moonbitlang/core/path",
   "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/process",
   "moonbitlang/core/async/stdio",
 }
+
+import {
+  "moonbitlang/core/async",
+} for "wbtest"
 
 supported_targets = "-all+native"
 

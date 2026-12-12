@@ -35,7 +35,16 @@ pub fn Locale::help(self : Locale) -> String {
     "align は 16 ビット PCM WAV の音量からタイミングを推定し、既存のタイミングを維持します。",
     "align drafts timing from 16-bit PCM WAV levels and preserves existing word times.",
   )
-  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] align INPUT.lrc AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n\n\{align}\n\{note}\n"
+  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] align INPUT.lrc AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] guide INPUT.lrc OUTPUT.ass hira|kata|romaji [DICT.tsv]\n  moonkara [--lang zh|ja|en] burn INPUT_VIDEO_OR_WAV SUBTITLES.ass OUTPUT.mp4\n\n\{align}\n\{note}\n"
+}
+
+///|
+pub fn Locale::bad_dictionary(self : Locale, line : Int32) -> String {
+  self.pick(
+    "词典第 \{line} 行无效或重复，请用制表符分隔原文和假名。",
+    "辞書の \{line} 行目が無効または重複しています。表記と読みはタブで区切ってください。",
+    "Invalid or duplicate dictionary entry on line \{line}. Separate the word and kana with a tab.",
+  )
 }
 
 ///|

@@ -16,6 +16,14 @@ if (-not (Get-Command moon.exe -ErrorAction SilentlyContinue)) {
 moon.exe version --all
 if ($LASTEXITCODE -ne 0) { throw 'Could not load the MoonBit SDK.' }
 
+$ffmpegConfig = Join-Path $PSScriptRoot '.tools\ffmpeg.path'
+if (-not $env:MOONKARA_FFMPEG -and (Test-Path -LiteralPath $ffmpegConfig -PathType Leaf)) {
+    $configuredFFmpeg = ([string](Get-Content -LiteralPath $ffmpegConfig -Encoding UTF8 -Raw)).Trim()
+    if ($configuredFFmpeg -and (Test-Path -LiteralPath $configuredFFmpeg -PathType Leaf)) {
+        $env:MOONKARA_FFMPEG = $configuredFFmpeg
+    }
+}
+
 if ($Build) {
     Push-Location -LiteralPath $PSScriptRoot
     try {

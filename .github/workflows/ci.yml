@@ -55,6 +55,11 @@ jobs:
           run_cli convert examples/hoshi.kara.lrc _build/normalized.lrc
           run_cli convert _build/normalized.lrc _build/roundtrip.ass
           cmp _build/karaoke.ass _build/roundtrip.ass
+          run_cli guide examples/hoshi.kara.lrc _build/read.ass hira
+          grep -Fq 'よぞらにちいさなほしひとつ' _build/read.ass
+          printf '夜空\tよぞら\n' > _build/words.tsv
+          run_cli guide examples/hoshi.kara.lrc _build/roman.ass romaji _build/words.tsv
+          grep -Fq 'yozora' _build/roman.ass
       - name: Build and test the offline editor
         run: |
           node studio/build.mjs

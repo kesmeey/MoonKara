@@ -20,6 +20,7 @@ async fn run(
   path : String,
   output : String?,
   audio_path? : String,
+  annotation? : (@ass.Guide, Map[String, String]),
 ) -> Unit {
   let text = @fs.read_text(path) catch {
     err => {
@@ -88,6 +89,8 @@ async fn run(
   }
   let result = if name.has_suffix(".lrc") {
     song.to_lrc()
+  } else if annotation is Some((guide, dictionary)) {
+    @ass.render(song.cues, settings=@ass.defaults(guide~), dictionary~)
   } else {
     song.to_ass()
   }
@@ -122,6 +125,44 @@ async fn main {
   match rest {
     [] | ["-h"] | ["--help"] => @stdio.stdout.text.write(locale.help())
     ["check", path] => run(locale, path, None)
+    ["burn", media, subtitles, output] => burn(locale, media, subtitles, output)
+    ["guide", path, output, mode, .. extra] if extra.length() <= 1 => {
+      let guide = match mode {
+        "hira" => @ass.Hiragana
+        "kata" => @ass.Katakana
+        "romaji" => @ass.Romaji
+        _ => {
+          stop(locale.help(), 2)
+          return
+        }
+      }
+      guard output.to_lower().has_suffix(".ass") else {
+        stop(locale.help(), 2)
+        return
+      }
+      let data = if extra is [file] {
+        @fs.read_text(file) catch {
+          _ => {
+            stop(
+              locale.pick(
+                "词典读取失败", "辞書の読み込みに失敗しました",
+                "Cannot read dictionary",
+              ) +
+              " · " +
+              file,
+              1,
+            )
+            return
+          }
+        }
+      } else {
+        ""
+      }
+      match @reading.dictionary(data) {
+        Err(line) => stop(locale.bad_dictionary(line), 1)
+        Ok(dict) => run(locale, path, Some(output), annotation=(guide, dict))
+      }
+    }
     ["convert", path, output] => run(locale, path, Some(output))
     ["align", path, wav, output] =>
       run(locale, path, Some(output), audio_path=wav)

@@ -15,6 +15,7 @@ pub(all) enum Locale {
   Ja
   En
 }
+pub fn Locale::bad_dictionary(Self, Int32) -> String
 pub fn Locale::diagnostic(Self, @moonkara.ImportError) -> String
 pub fn Locale::help(Self) -> String
 pub fn Locale::pick(Self, String, String, String) -> String
