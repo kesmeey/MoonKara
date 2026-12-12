@@ -10,8 +10,8 @@ fn header(settings : Style) -> String {
     #|
     #|[V4+ Styles]
     #|Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-    $|Style: Default,Noto Sans CJK JP,\{settings.size},\{bgr(settings.base)},\{bgr(settings.base)},&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
-    $|Style: Karaoke,Noto Sans CJK JP,\{settings.size},\{bgr(settings.accent)},\{bgr(settings.base)},&H0019110F,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
+    $|Style: Default,Noto Sans CJK JP,\{settings.size},\{bgr(settings.base)},\{bgr(settings.base)},&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,4,1,\{settings.anchor},80,80,72,1
+    $|Style: Karaoke,Noto Sans CJK JP,\{settings.size},\{bgr(settings.accent)},\{bgr(settings.base)},&H0019110F,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,\{settings.anchor},80,80,72,1
     #|
     #|[Events]
     #|Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text

@@ -9,6 +9,7 @@ fn example_session() -> @workspace.Session raise {
       @ass.Romaji,
       effect=@ass.Focus,
       placement=@ass.Below,
+      anchor=7,
     )
     is Some(settings) else {
     fail("style")
@@ -46,6 +47,7 @@ test "portable session preserves timing, text, custom readings and every style o
   assert_true(restored.settings.guide is Romaji)
   assert_true(restored.settings.effect is Focus)
   assert_true(restored.settings.placement is Below)
+  assert_eq(restored.settings.anchor, 7)
   assert_eq((restored.row, restored.unit, restored.ms), (0, 1, 1786))
 }
 
@@ -66,12 +68,28 @@ test "a line without marks, default settings and an empty custom dictionary can 
   }
   assert_eq(restored.encode(), plain.encode())
   assert_true(words.is_empty())
+  assert_eq(restored.settings.anchor, 2)
   assert_true(
     restored.settings.guide is Off &&
     restored.settings.effect is Sweep &&
     restored.settings.placement is Above,
   )
   assert_eq(@workspace.language_code(restored.language), "en")
+}
+
+///|
+test "legacy version 1 projects without a position open at bottom center" {
+  let raw = example_session().encode()
+  let old = raw.replace_all(old=",\"anchor\":7", new="")
+  assert_false(old.contains("\"anchor\""))
+  guard @workspace.decode(old) is Ok((restored, _)) else {
+    fail("legacy project")
+  }
+  assert_eq(restored.settings.anchor, 2)
+  assert_eq(
+    restored.encode(),
+    raw.replace_all(old="\"anchor\":7", new="\"anchor\":2"),
+  )
 }
 
 ///|
@@ -97,6 +115,13 @@ test "do not partially restore damaged, unrecognized or malicious-looking JSON" 
       ("\"ms\":1786", "\"ms\":2147483648", "format"),
       ("#AABBCC", "#12;bad", "style"),
       ("\"size\":64", "\"size\":9", "style"),
+      ("\"anchor\":7", "\"anchor\":0", "style"),
+      ("\"anchor\":7", "\"anchor\":10", "style"),
+      ("\"anchor\":7", "\"anchor\":\"7\"", "format"),
+      ("\"anchor\":7", "\"anchor\":2.7", "format"),
+      ("\"anchor\":7", "\"anchor\":null", "format"),
+      ("\"anchor\":7", "\"anchor\":false", "format"),
+      ("\"anchor\":7", "\"anchor\":7,\"anchor\":2", "format"),
       ("\"focus\"", "\"spin\"", "style"),
       ("\"below\"", "\"other\"", "style"),
       ("\"romaji\"", "\"missing\"", "style"),

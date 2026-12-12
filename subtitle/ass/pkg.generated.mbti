@@ -14,7 +14,7 @@ pub fn pronunciation(String, Guide, Map[String, String]) -> String
 
 pub fn render(Array[@timeline.Cue], settings? : Style, dictionary? : Map[String, String]) -> String
 
-pub fn style(String, String, Int32, Guide, effect? : Effect, placement? : Placement) -> Style?
+pub fn style(String, String, Int32, Guide, effect? : Effect, placement? : Placement, anchor? : Int32) -> Style?
 
 // Errors
 
@@ -50,6 +50,7 @@ pub struct Style {
   guide : Guide
   effect : Effect
   placement : Placement
+  anchor : Int32
 }
 
 // Type aliases

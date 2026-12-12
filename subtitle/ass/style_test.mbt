@@ -97,6 +97,7 @@ test "presets keep old defaults and separate timing from appearance" {
       @ass.preset(Sakura),
       @ass.preset(Aurora),
     ] {
+    assert_eq(settings.anchor, 2)
     assert_true(
       @ass.style(
         settings.base,
@@ -113,6 +114,33 @@ test "presets keep old defaults and separate timing from appearance" {
         "Dialogue: 0,0:00:01.00,0:00:04.51,Karaoke,",
       ),
     )
+  }
+}
+
+///|
+test "the same ASS keypad alignment applies to plain and timed lines without shifting cues" {
+  let cues = phrase_with_delay()
+  cues.push({ start_ms: 5000, end_ms: 6000, text: "夜空", marks: [], })
+  let original = @ass.render(cues)
+  for anchor in 1..<=9 {
+    guard @ass.style("#FFFFFF", "#FFDB5C", 72, Off, anchor~) is Some(settings) else {
+      fail("anchor \{anchor}")
+    }
+    assert_eq(settings.anchor, anchor)
+    let output = @ass.render(cues, settings~)
+    let ending = ",\{anchor},80,80,72,1"
+    let mut count = 0
+    for line in output.split("\n") {
+      if line.has_prefix("Style: ") {
+        count += 1
+        assert_true(line.has_suffix(ending))
+      }
+    }
+    assert_eq(count, 2)
+    assert_eq(output.replace_all(old=ending, new=",2,80,80,72,1"), original)
+  }
+  for anchor in [-1, 0, 10, 2147483647] {
+    assert_true(@ass.style("#FFFFFF", "#FFDB5C", 72, Off, anchor~) is None)
   }
 }
 

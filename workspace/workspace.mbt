@@ -22,6 +22,7 @@ priv struct Appearance {
   guide : String
   effect : String
   placement : String
+  anchor : Int32
 }
 
 ///|
@@ -79,6 +80,7 @@ pub fn Session::encode(self : Session) -> String {
         Above => "above"
         Below => "below"
       },
+      anchor: s.anchor,
     },
     row: self.row,
     unit: self.unit,
@@ -107,7 +109,15 @@ fn Appearance::validate(self : Appearance) -> @ass.Style? {
     "below" => Below
     _ => return None
   }
-  @ass.style(self.base, self.accent, self.size, guide, effect~, placement~)
+  @ass.style(
+    self.base,
+    self.accent,
+    self.size,
+    guide,
+    effect~,
+    placement~,
+    anchor=self.anchor,
+  )
 }
 
 ///|
@@ -121,6 +131,13 @@ pub fn decode(
     reject_duplicate_keys=true,
   ) catch {
     _ => return Err("format")
+  }
+  // Version 1 originally used bottom center. Default only missing fields,
+  // so that explicit nulls and other invalid values fail normal validation.
+  if json is Object(root) &&
+    root.get("style") is Some(Object(fields)) &&
+    !fields.contains("anchor") {
+    fields["anchor"] = 2
   }
   let d : Document = @json.from_json(json) catch { _ => return Err("format") }
   guard d.format == "MoonKara" && d.version == 1 else { return Err("format") }

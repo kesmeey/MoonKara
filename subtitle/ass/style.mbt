@@ -34,6 +34,8 @@ pub struct Style {
   guide : Guide
   effect : Effect
   placement : Placement
+  // ASS alignment uses the numeric keypad layout, with 2 at bottom center.
+  anchor : Int32
 }
 
 ///|
@@ -42,7 +44,15 @@ pub fn defaults(
   effect~ : Effect = Sweep,
   placement~ : Placement = Above,
 ) -> Style {
-  { base: "#FFFFFF", accent: "#FFDB5C", size: 72, guide, effect, placement, }
+  {
+    base: "#FFFFFF",
+    accent: "#FFDB5C",
+    size: 72,
+    guide,
+    effect,
+    placement,
+    anchor: 2,
+  }
 }
 
 ///|
@@ -57,6 +67,7 @@ pub fn preset(name : Preset) -> Style {
         guide: Hiragana,
         effect: Step,
         placement: Above,
+        anchor: 2,
       }
     Aurora =>
       {
@@ -66,6 +77,7 @@ pub fn preset(name : Preset) -> Style {
         guide: Romaji,
         effect: Focus,
         placement: Below,
+        anchor: 2,
       }
   }
 }
@@ -89,8 +101,14 @@ pub fn style(
   guide : Guide,
   effect~ : Effect = Sweep,
   placement~ : Placement = Above,
+  anchor~ : Int32 = 2,
 ) -> Style? {
-  guard rgb(base) && rgb(accent) && size >= 36 && size <= 108 else {
+  guard rgb(base) &&
+    rgb(accent) &&
+    size >= 36 &&
+    size <= 108 &&
+    anchor >= 1 &&
+    anchor <= 9 else {
     return None
   }
   Some({
@@ -100,6 +118,7 @@ pub fn style(
     guide,
     effect,
     placement,
+    anchor,
   })
 }
 
