@@ -1,12 +1,14 @@
 # MoonKara
 
-MoonKara 是用 MoonBit 开发的离线卡拉 OK 字幕工具。导入纯文本、普通 LRC 或增强型 LRC 后，可以从音频生成逐字时间，在波形上校准，再导出 ASS 字幕、LRC 或项目文件。工作台和命令行均提供中文、日语和英语界面。声学模型和注音目前面向日语。
+MoonKara 是用 MoonBit 开发的离线卡拉 OK 字幕工具。导入纯文本、普通 LRC 或增强型 LRC 后，可以从音频生成逐字时间，在波形上校准，对照视频检查字幕位置，再导出 ASS 字幕、LRC 或项目文件。工作台和命令行均提供中文、日语和英语界面。声学模型和注音目前面向日语。
 
 移植设计参考了 [MiliKara](https://github.com/BilyHurington/MiliKara)（MIT）。歌词解析、日语读音、音频预处理、分轨信号处理、CTC 对齐、时间校准和字幕渲染逻辑用 MoonBit 实现。可选的人声分离、日语歌声和朗读模型通过 ONNX Runtime Web 在浏览器本地运行。命令行可调用 FFmpeg 烧录视频。
 
 ## 打开离线工作台
 
-Windows 使用 [MoonBit 工具链](https://www.moonbitlang.com/download/)、MSVC、Windows SDK 和 Node.js。在项目根目录打开 PowerShell，运行以下命令。
+已取得 [Windows x64 便携包](docs/windows.md)的用户，完整解压后双击 **MoonKara Studio.exe**，或直接打开 `app/MoonKara.html`。本机需有 Edge 或 Chrome。
+
+从源码构建时，Windows 使用 [MoonBit 工具链](https://www.moonbitlang.com/download/)、MSVC、Windows SDK 和 Node.js。在项目根目录打开 PowerShell，运行以下命令。
 
 ```powershell
 .\dev.ps1 -Build
@@ -16,11 +18,11 @@ Start-Process .\dist\MoonKara.html
 生成的单文件工作台可直接在浏览器打开，无需启动服务。歌词和音频只在本机处理。工作台会尝试自动保存一份浏览器草稿。**需要长期保留时，请从“项目”导出项目文件并单独保存音源**。详见[项目保存与恢复](docs/session.md)。
 
 1. **试播日语示例。** 页面内置[《星の帰り道》逐字版](examples/hoshi.kara.lrc)，打开后可以静音播放并查看扫光。点选歌词行或下方单元可以定位。
-2. **载入音视频。** 工作台可读取 WAV，并通过浏览器解码 MP3、FLAC、MP4、M4A 等文件。视频只提取音轨，支持情况取决于浏览器及编码。详见[导入和提取音轨](docs/media.md)。
+2. **载入音视频。** 选择 WAV、MP3、FLAC、M4A 或带声音的视频。打开可解码的 MP4、WebM 等视频后可直接在原画面上预览字幕。点“原视频”切换到夜景背景，仍可试听同一音轨。详见[导入、同步预览和提取音轨](docs/media.md)。
 3. **对齐歌词。** 没有时间标签时，点“纯文本”粘贴歌词，或导入 UTF-8 [TXT](examples/hoshi.txt)，选择“按音量估算”或加载模型后“对齐整首歌”。[整曲对齐](docs/plain.md)成功后可一次撤销。已有[逐行 LRC](examples/hoshi.lrc)时，点“日语声学对齐”可只处理未标注的行。整首歌偏早或偏晚时，把进度条移到开唱处，点“首行移到此处”。
 4. **找到需要复听的地方。** 点[复核](docs/review.md)，按时间边界、静音、声学证据或待打点筛选，点击一条提示跳到对应歌词。橙点只提示检查，停顿与和声也可能触发。只有几行对不准时，可用[局部重对齐](docs/realign.md)指定行号和音频范围，保留其他行的时间。
 5. **试听与调整。** 打开“单行循环”，将[波形时间轴](docs/timeline.md)放大到 2×、4× 或 8×，拖动分界线。方向键每次移动 10 毫秒，按住 Shift 则移动 1 毫秒。普通 LRC 可以边听边按 T 手动打点。相邻单元共享边界，每次调整都可以撤销。
-6. **设置样式与保存。** 点“样式”预览[星光、樱花和极光模板](docs/styles.md)，可选连续扫光、逐字跳色或当前字高亮。点“LRC”保存时间，点“导出 ASS”保存带样式的字幕。预览夜景不会写进字幕，浏览器与播放器的字体和断行可能略有差异。
+6. **设置样式与保存。** 点“样式”预览[星光、樱花和极光模板](docs/styles.md)，选择连续扫光、逐字跳色或当前字高亮。点“字幕位置”，在画面九宫格中选定位置。点“LRC”保存时间，点“导出 ASS”保存带位置和样式的字幕。预览背景不会写进字幕，浏览器与播放器的字体和断行可能略有差异。
 
 ## 日语注音
 
@@ -62,6 +64,7 @@ Start-Process .\dist\MoonKara.html
 ```powershell
 .\dist\MoonKara.exe --lang ja check examples/hoshi.kara.lrc
 .\dist\MoonKara.exe convert examples/hoshi.kara.lrc hoshi.ass
+.\dist\MoonKara.exe batch --preset sakura output examples
 .\dist\MoonKara.exe extract source.mp4 soundtrack.wav
 .\dist\MoonKara.exe align examples/hoshi.txt soundtrack.wav plain-draft.lrc
 .\dist\MoonKara.exe align examples/hoshi.lrc vocals.wav draft.lrc
@@ -69,6 +72,7 @@ Start-Process .\dist\MoonKara.html
 .\dist\MoonKara.exe burn vocals.wav guide.ass song.mp4
 ```
 
+- [`batch`](docs/batch.md) 为多个 LRC 或整个目录批量导出 ASS。可用 `--preset` 选模板，也可用 `--style 项目文件` 套用工作台中保存的样式、字幕位置和自定义读音。
 - `extract` 通过 FFmpeg 提取第一个音轨，输出 44.1 kHz 双声道 16 位 PCM WAV。
 - `align` 接受纯文本或 LRC，使用 WAV 音量估算时间。`align` 和 `convert` 可输出 `.lrc` 或 `.ass`。声学模型入口位于工作台。
 - `guide` 输出带整行读音的 ASS，支持 `hira`、`kata`、`romaji`。可在命令末尾追加词典路径，例如 `words.tsv`。
@@ -119,3 +123,5 @@ node studio/smoke.mjs
 单独构建工作台只需要 MoonBit 和 Node.js，产物位于 `_build/MoonKara.html`。运行 `node studio/build.mjs --lite` 可跳过扩展词典和可选的 [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) 资源。浏览器回归检查使用 Chrome，可通过环境变量 `CHROME_BIN` 指定可执行文件路径。轻量版测试不需要下载模型。
 
 安装[可选的浏览器测试依赖](docs/plain.md#在本机复测)后，运行 `node studio/zoom_test.mjs` 检查缩放、播放跟随和触屏操作，运行 `node studio/session_test.mjs` 检查项目恢复。使用真实模型和自己的日语录音时，参见[局部重对齐回归测试](docs/realign.md#开发验证)。
+
+本机具备 FFmpeg 时，运行 `node studio/video_test.mjs` 可自动生成临时测试片段，检查横竖屏画面、播放同步、循环、九宫格定位和 ASS 导出。构建完成后在 Windows PowerShell 7 运行 `.\package-windows.ps1` 可生成并校验[便携包](docs/windows.md)。

@@ -1,0 +1,24 @@
+MoonKara Studio   ·   https://github.com/kesmeey/MoonKara
+
+简体中文
+请先完整解压，再双击 MoonKara Studio.exe。工作台会使用本机 Edge 或 Chrome，其他浏览器可直接打开 app\MoonKara.html。
+点播放预览《星の帰り道》，或导入自己的歌词和音视频。示例只含日语歌词。通过“项目”导出项目文件，单独保存音源。
+命令行工具在 cli\MoonKara.exe。声学模型及 FFmpeg 需按需另行安装。
+
+日本語
+ZIP 全体を展開し、MoonKara Studio.exe をダブルクリックしてください。Edge または Chrome で起動します。ほかのブラウザーでは app\MoonKara.html を直接開いてください。
+「星の帰り道」をプレビューするか、歌詞と音源・動画を読み込みます。サンプルは日本語の歌詞のみです。「プロジェクト」からファイルを書き出し、音源は別途保存してください。
+コマンドライン版は cli\MoonKara.exe です。音響モデルや FFmpeg は必要に応じて別途導入してください。
+
+English
+Extract the entire ZIP and double-click MoonKara Studio.exe. It uses Edge or Chrome. You can also open app\MoonKara.html in a browser.
+Play the silent preview of 星の帰り道 or import your own lyrics and media. The examples contain only Japanese lyrics. Export your project from the Project menu and keep its media separately.
+The command-line tool is cli\MoonKara.exe. Acoustic models and FFmpeg are optional and supplied separately.
+
+Examples
+  examples\hoshi.kara.lrc     逐字歌词 / 単語の時刻付き / Word timing
+  examples\hoshi.lrc          逐行歌词 / 行の時刻付き / Line timing
+  examples\hoshi.txt          纯文本 / テキスト / Plain text
+
+  .\cli\MoonKara.exe --lang ja check .\examples\hoshi.kara.lrc
+  .\cli\MoonKara.exe convert .\examples\hoshi.kara.lrc hoshi.ass
