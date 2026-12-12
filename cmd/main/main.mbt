@@ -5,7 +5,22 @@ async fn stop(message : String, code : Int32) -> Unit {
 }
 
 ///|
-async fn run(locale : @ui.Locale, path : String, output : String?) -> Unit {
+fn draft_report(locale : @ui.Locale, draft : @moonkara.Draft) -> String {
+  let { estimated, kept, skipped, .. } = draft
+  locale.pick(
+    "已估算 \{estimated} 行，保留已有逐字时间 \{kept} 行，跳过 \{skipped} 行。\n草稿依据音量变化生成，请试听校对。\n",
+    "推定 \{estimated} 行、既存のタイミングを維持 \{kept} 行、スキップ \{skipped} 行。\n音量の変化から推定した下書きです。再生して確認してください。\n",
+    "Estimated \{estimated} lines · kept \{kept} · skipped \{skipped}\nThis draft uses audio levels. Review the timing by ear.\n",
+  )
+}
+
+///|
+async fn run(
+  locale : @ui.Locale,
+  path : String,
+  output : String?,
+  audio_path? : String,
+) -> Unit {
   let text = @fs.read_text(path) catch {
     err => {
       stop(
@@ -25,40 +40,9 @@ async fn run(locale : @ui.Locale, path : String, output : String?) -> Unit {
     }
     Ok(project) => project
   }
-  let n = project.cues.length()
-  let timed = project.timed_count()
-  if output is Some(dest) {
-    let result = if dest.to_lower().has_suffix(".lrc") {
-      project.to_lrc()
-    } else if dest.to_lower().has_suffix(".ass") {
-      project.to_ass()
-    } else {
-      stop(
-        locale.pick(
-          "请指定 .ass 或 .lrc 文件", ".ass または .lrc を指定してください",
-          "Choose an .ass or .lrc file",
-        ),
-        2,
-      )
-      return
-    }
-    @fs.write_text(dest, result, create_mode=CreateNew) catch {
-      err => {
-        let hint = locale.pick(
-          "无法创建输出文件，请检查目录并使用新文件名", "出力先のフォルダーを確認し、新しいファイル名を指定してください",
-          "Cannot create output. Check the directory and use a new filename",
-        )
-        stop("\{hint} · \{dest}\n\{err}", 1)
-        return
-      }
-    }
-    @stdio.stdout.text.write(
-      locale.pick("已导出", "書き出しました", "Exported") +
-      " " +
-      dest +
-      "\n",
-    )
-  } else {
+  guard output is Some(dest) else {
+    let n = project.cues.length()
+    let timed = project.timed_count()
     @stdio.stdout.text.write(
       locale.pick(
         "检查通过，共 \{n} 行，逐字 \{timed} 行",
@@ -67,7 +51,63 @@ async fn run(locale : @ui.Locale, path : String, output : String?) -> Unit {
       ) +
       "\n",
     )
+    return
   }
+  let name = dest.to_lower()
+  guard name.has_suffix(".lrc") || name.has_suffix(".ass") else {
+    stop(
+      locale.pick(
+        "请指定 .ass 或 .lrc 文件", ".ass または .lrc を指定してください",
+        "Choose an .ass or .lrc file",
+      ),
+      2,
+    )
+    return
+  }
+  let (song, report) = if audio_path is Some(wav) {
+    let data = @fs.read_binary(wav) catch {
+      err => {
+        let hint = locale.pick(
+          "读取失败", "読み込み失敗", "Read failed",
+        )
+        stop("\{hint} · \{wav}\n\{err}", 1)
+        return
+      }
+    }
+    let audio = match @audio.decode_wav(data) {
+      Err(code) => {
+        stop(locale.reason(code) + " · " + wav, 1)
+        return
+      }
+      Ok(audio) => audio
+    }
+    let draft = project.draft(audio)
+    (draft.project, draft_report(locale, draft))
+  } else {
+    (project, "")
+  }
+  let result = if name.has_suffix(".lrc") {
+    song.to_lrc()
+  } else {
+    song.to_ass()
+  }
+  @fs.write_text(dest, result, create_mode=CreateNew) catch {
+    err => {
+      let hint = locale.pick(
+        "无法创建输出文件，请检查目录并使用新文件名", "出力先のフォルダーを確認し、新しいファイル名を指定してください",
+        "Cannot create output. Check the directory and use a new filename",
+      )
+      stop("\{hint} · \{dest}\n\{err}", 1)
+      return
+    }
+  }
+  @stdio.stdout.text.write(
+    report +
+    locale.pick("已导出", "書き出しました", "Exported") +
+    " " +
+    dest +
+    "\n",
+  )
 }
 
 ///|
@@ -83,6 +123,8 @@ async fn main {
     [] | ["-h"] | ["--help"] => @stdio.stdout.text.write(locale.help())
     ["check", path] => run(locale, path, None)
     ["convert", path, output] => run(locale, path, Some(output))
+    ["align", path, wav, output] =>
+      run(locale, path, Some(output), audio_path=wav)
     _ => stop(locale.help(), 2)
   }
 }

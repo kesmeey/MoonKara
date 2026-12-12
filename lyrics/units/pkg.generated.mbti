@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/lyrics/units"
+
+// Values
+pub fn split(String) -> Array[String]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -30,12 +30,28 @@ pub fn Locale::help(self : Locale) -> String {
     "请指定新的输出文件，已有文件不会被覆盖。", "既存のファイルは上書きしません。新しい出力先を指定してください。",
     "Choose a new output path. Existing files are never overwritten.",
   )
-  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n\n\{note}\n"
+  let align = self.pick(
+    "align 根据 16 位 PCM WAV 的音量变化生成逐字时间草稿，保留已有逐字时间。",
+    "align は 16 ビット PCM WAV の音量からタイミングを推定し、既存のタイミングを維持します。",
+    "align drafts timing from 16-bit PCM WAV levels and preserves existing word times.",
+  )
+  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] align INPUT.lrc AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n\n\{align}\n\{note}\n"
 }
 
 ///|
 pub fn Locale::reason(self : Locale, code : String) -> String {
   match code {
+    "invalid_wav" =>
+      self.pick(
+        "WAV 文件无效、已损坏或音频为空", "WAV ファイルが無効、破損、または空です",
+        "Invalid, damaged or empty WAV file",
+      )
+    "unsupported_wav" =>
+      self.pick(
+        "请使用采样率至少为 1 kHz 的单声道或双声道 16 位 PCM WAV",
+        "1 kHz 以上のモノラルまたはステレオの 16 ビット PCM WAV を使用してください",
+        "Use a mono or stereo 16-bit PCM WAV sampled at 1 kHz or higher",
+      )
     "invalid_timestamp" =>
       self.pick(
         "时间标签无效", "タイムタグが無効です", "Invalid timestamp",
