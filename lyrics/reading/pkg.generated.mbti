@@ -6,6 +6,8 @@ pub fn analyze(String, Map[String, String]) -> Array[Segment]
 
 pub fn dictionary(String) -> Result[Map[String, String], Int32]
 
+pub fn install_lexicon(String) -> Result[Int32, String]
+
 pub fn katakana(String) -> String
 
 pub fn romaji(String) -> String

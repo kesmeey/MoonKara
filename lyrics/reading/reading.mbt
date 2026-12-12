@@ -94,8 +94,8 @@ fn lookup(
 }
 
 ///|
-/// Longest custom word first, then longest built-in. Unmatched kana
-/// follow mora boundaries. Text outside Japanese runs stays intact.
+/// Longest custom word first, then the longest matching lexical entry.
+/// Hand-curated readings win ties. Unmatched kana follow mora boundaries.
 pub fn analyze(
   text : String,
   dictionary : Map[String, String],
@@ -109,7 +109,8 @@ pub fn analyze(
     let c = chars[i]
     let recognized = match lookup(chars, i, dictionary, widths) {
       Some((kana, end)) => Some((hiragana(kana), end))
-      None if is_han(c) => lookup(chars, i, common, common_widths)
+      None if is_han(c) =>
+        lookup_extended(chars, i, lookup(chars, i, common, common_widths))
       None => None
     }
     let (kana, end, unknown) = match recognized {

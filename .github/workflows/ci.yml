@@ -60,6 +60,19 @@ jobs:
           printf '夜空\tよぞら\n' > _build/words.tsv
           run_cli guide examples/hoshi.kara.lrc _build/roman.ass romaji _build/words.tsv
           grep -Fq 'yozora' _build/roman.ass
+          printf '[00:01]凪\n' > _build/nagi.lrc
+          printf '凪\tなぎ\n' > _build/reading.lex
+          export MOONKARA_LEXICON=_build/reading.lex
+          run_cli guide _build/nagi.lrc _build/nagi.ass hira
+          grep -Fq 'なぎ' _build/nagi.ass
+          printf '凪\tなき\n' > _build/override.tsv
+          run_cli guide _build/nagi.lrc _build/custom.ass hira _build/override.tsv
+          grep -Fq 'なき' _build/custom.ass
+          printf 'invalid\n' > _build/reading.lex
+          if run_cli guide _build/nagi.lrc _build/invalid.ass hira; then
+            exit 1
+          fi
+          test ! -e _build/invalid.ass
       - name: Build and test the offline editor
         run: |
           node studio/build.mjs

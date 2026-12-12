@@ -16,6 +16,11 @@ if (-not (Get-Command moon.exe -ErrorAction SilentlyContinue)) {
 moon.exe version --all
 if ($LASTEXITCODE -ne 0) { throw 'Could not load the MoonBit SDK.' }
 
+$lexicon = Join-Path $PSScriptRoot '.tools\dictionary\reading.lex'
+if (-not $env:MOONKARA_LEXICON -and (Test-Path -LiteralPath $lexicon -PathType Leaf)) {
+    $env:MOONKARA_LEXICON = $lexicon
+}
+
 $ffmpegConfig = Join-Path $PSScriptRoot '.tools\ffmpeg.path'
 if (-not $env:MOONKARA_FFMPEG -and (Test-Path -LiteralPath $ffmpegConfig -PathType Leaf)) {
     $configuredFFmpeg = ([string](Get-Content -LiteralPath $ffmpegConfig -Encoding UTF8 -Raw)).Trim()

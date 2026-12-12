@@ -140,6 +140,34 @@ async fn main {
         stop(locale.help(), 2)
         return
       }
+      if @env.get_env_var("MOONKARA_LEXICON") is Some(file) && !file.is_empty() {
+        let source = @fs.read_text(file) catch {
+          _ => {
+            stop(
+              locale.pick(
+                "扩展词典读取失败", "拡張辞書を読み込めません",
+                "Cannot read extended dictionary",
+              ) +
+              " · " +
+              file,
+              1,
+            )
+            return
+          }
+        }
+        guard @reading.install_lexicon(source) is Ok(_) else {
+          stop(
+            locale.pick(
+              "扩展词典格式错误", "拡張辞書の形式が無効です",
+              "Invalid extended dictionary",
+            ) +
+            " · " +
+            file,
+            1,
+          )
+          return
+        }
+      }
       let data = if extra is [file] {
         @fs.read_text(file) catch {
           _ => {
