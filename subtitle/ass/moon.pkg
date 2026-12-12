@@ -1,3 +1,4 @@
 import {
+  "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/timeline",
 }

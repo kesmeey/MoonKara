@@ -1,0 +1,24 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/lyrics/reading"
+
+// Values
+pub fn analyze(String, Map[String, String]) -> Array[Segment]
+
+pub fn dictionary(String) -> Result[Map[String, String], Int32]
+
+pub fn katakana(String) -> String
+
+pub fn romaji(String) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Segment {
+  text : String
+  kana : String
+  unknown : Bool
+}
+
+// Type aliases
+
+// Traits

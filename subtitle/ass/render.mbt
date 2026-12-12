@@ -1,19 +1,22 @@
 ///|
-let header : String =
-  #|[Script Info]
-  #|ScriptType: v4.00+
-  #|PlayResX: 1920
-  #|PlayResY: 1080
-  #|ScaledBorderAndShadow: yes
-  #|WrapStyle: 0
-  #|
-  #|[V4+ Styles]
-  #|Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-  #|Style: Default,Noto Sans CJK JP,72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
-  #|Style: Karaoke,Noto Sans CJK JP,72,&H005CDBFF,&H00FFFFFF,&H0019110F,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
-  #|
-  #|[Events]
-  #|Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+fn header(settings : Style) -> String {
+  let script =
+    #|[Script Info]
+    #|ScriptType: v4.00+
+    #|PlayResX: 1920
+    #|PlayResY: 1080
+    #|ScaledBorderAndShadow: yes
+    #|WrapStyle: 0
+    #|
+    #|[V4+ Styles]
+    #|Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+    $|Style: Default,Noto Sans CJK JP,\{settings.size},\{bgr(settings.base)},\{bgr(settings.base)},&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
+    $|Style: Karaoke,Noto Sans CJK JP,\{settings.size},\{bgr(settings.accent)},\{bgr(settings.base)},&H0019110F,&H80000000,-1,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
+    #|
+    #|[Events]
+    #|Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+  script
+}
 
 ///|
 fn two(n : Int32) -> String {
@@ -57,9 +60,13 @@ fn write_text(out : StringBuilder, text : String) -> Unit {
 /// Boundaries round to the nearest centisecond, with a one-centisecond minimum.
 /// Literal braces and backslashes become fullwidth characters to keep lyrics
 /// separate from ASS commands. Font substitution is up to the subtitle player.
-pub fn render(cues : Array[@timeline.Cue]) -> String {
+pub fn render(
+  cues : Array[@timeline.Cue],
+  settings~ : Style = defaults(),
+  dictionary~ : Map[String, String] = {},
+) -> String {
   let out = StringBuilder()
-  out.write_string(header)
+  out.write_string(header(settings))
   out.write_char('\n')
   for cue in cues {
     let start = centiseconds(cue.start_ms)
@@ -68,6 +75,14 @@ pub fn render(cues : Array[@timeline.Cue]) -> String {
     out.write_string(
       "Dialogue: 0,\{stamp(start)},\{stamp(end)},\{style},,0,0,0,,",
     )
+    let guide = pronunciation(cue.text, settings.guide, dictionary)
+    if !guide.is_empty() {
+      out.write_string(
+        "{\\fs\{settings.size/2}\\bord2\\1c\{bgr(settings.base)}&}",
+      )
+      write_text(out, guide)
+      out.write_string("\\N{\\r\{style}}")
+    }
     if cue.marks.is_empty() {
       write_text(out, cue.text)
     } else {
