@@ -3,12 +3,30 @@
 .tlBar{position:relative;justify-content:space-between;margin-bottom:8px;gap:6px}
 .tlTools{margin-left:auto}
 .tlTools button{height:30px;font-size:12px;padding:0 10px}
+.tlTapTools{display:flex;gap:6px;min-width:0}
+.tlTapTools:has(#tlPunch[hidden]){display:none}
 #tlHelp{line-height:1.5}
-#tlValue{position:absolute;right:120px;bottom:7px;color:var(--accent);font-size:12px}
-#loopLine[aria-pressed=true],#tlPunch{background:#443464;border-color:#9575d8;color:#f1eaff}
+#tlValue{position:absolute;left:0;color:var(--accent);font-size:12px}
+#tlValue:empty{display:none}
+.tlBar:has(#tlValue:not(:empty)) #tlHelp{visibility:hidden}
+#tlZoom{display:flex;align-items:center;border:1px solid #414058;background:#242435;border-radius:9px}
+#tlZoom button{height:28px;min-width:31px;font-size:16px;border:none;border-radius:7px;padding:0 6px;background:transparent}
+#tlZoom button:hover:enabled{background:#393650}
+#tlZoom #tlZoomReset{min-width:36px;font-size:12px;color:#d9c9ff;font-variant-numeric:tabular-nums}
+#tlPan{display:flex;gap:7px;align-items:center;margin-top:7px}
+#tlPan button{height:28px;font-size:12px;padding:0 9px}
+#tlPan svg{width:14px}
+#tlSlide{flex:1;min-width:0;cursor:ew-resize;appearance:none;margin:0;height:25px;background:none}
+#tlSlide::-webkit-slider-runnable-track{height:12px;border-radius:6px;background:#12121f;border:1px solid #383749}
+#tlSlide::-webkit-slider-thumb{appearance:none;height:10px;border-radius:5px;background:#a195d1;width:var(--span,50%)}
+#tlSlide::-moz-range-track{height:12px;border-radius:6px;background:#12121f}
+#tlSlide::-moz-range-thumb{height:10px;border:none;border-radius:5px;background:#a195d1;width:var(--span,50%)}
+#tlSlide:hover::-webkit-slider-thumb,#tlSlide:active::-webkit-slider-thumb{background:#ccc2ff}
+#tlFollow[aria-pressed=true],#loopLine[aria-pressed=true],#tlPunch{background:#443464;border-color:#9575d8;color:#f1eaff}
 #tlPunch{max-width:48vw;overflow:hidden}
 #tlTrack{position:relative;height:69px;user-select:none;-webkit-user-select:none;cursor:crosshair;background:#13131f;border-radius:9px;border:1px solid #373548;isolation:isolate;container-type:inline-size}
 #tlTrack:has(#tlWave:not([hidden])){height:114px}
+#tlTrack[data-zoomed=true]{overflow:clip;touch-action:pan-y}
 #tlScale{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:8px}
 #tlScale span{position:absolute;height:100%;border-left:1px solid #48466455}
 #tlScale b{position:absolute;left:0;top:3px;color:#a6a4bd;font:11px/16px Consolas,monospace;transform:translateX(-50%);white-space:nowrap}
@@ -17,7 +35,9 @@
 #tlWave{position:absolute;top:25px;width:100%;height:55px;pointer-events:none;z-index:1}
 .tlBand{position:absolute;top:23px;bottom:5px;background:#39365677;box-shadow:inset 0 0 0 1px #8164ac55;pointer-events:none;overflow:hidden;white-space:nowrap}
 .tlBand.isSelected{background:#755aada1;box-shadow:inset 0 0 0 1px #aa90fb}
+.tlBand{container-type:inline-size}
 .tlBand span{position:absolute;bottom:7px;left:5px;right:5px;color:#e9e4ff;text-align:center;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:20px;z-index:4;text-shadow:0 1px 3px #171023,0 0 3px #171023}
+@container(max-width:15px){.tlBand span{display:none}}
 .tlBand.isSelected span{color:white;font-weight:700}
 .tlEdge{position:absolute;width:18px;top:19px;bottom:1px;transform:translateX(-50%);cursor:ew-resize;z-index:2;touch-action:none;color:#c4a9fd}
 .tlEdge.recorded{pointer-events:none;color:#ffdb67}
@@ -36,7 +56,8 @@
 }
 @media(max-width:790px){
   .tlPanel{margin-inline:11px}
-  .tlBar:has(#tlValue:not(:empty)) #tlHelp{visibility:hidden}
+  #tlZoom button{height:31px;min-width:33px}
+  #tlPan button{height:33px}
   .tlTools{gap:6px}
   .tlTools button{padding-inline:8px;height:33px}
   .tlEdge{width:20px}
@@ -45,6 +66,11 @@
   #tlHelp{font-size:11.5px}
   .tlTools{margin-left:0}
   .tlBar{justify-content:flex-end}
-  #tlHelp{margin-right:auto}
+  #tlHelp,#tlValue{margin-right:auto;min-height:18px}
+  #tlValue{top:0}
+  .tlTools{flex:1 0 100%;justify-content:flex-end}
+  #tlZoom{margin-right:auto}
+  .tlTapTools{order:-1;flex:1 0 100%}
+  #tlPunch{flex:1;max-width:none}
   .tlBand span{font-size:12px;left:1px;right:1px}
 }
