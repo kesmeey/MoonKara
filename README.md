@@ -1,6 +1,6 @@
 # MoonKara
 
-MoonKara 用 MoonBit 处理卡拉 OK 歌词的时间轴。导入普通或增强型 LRC 后，可以跟着音频调整每个单元的起止时间，导出带扫光的 ASS 字幕和可继续编辑的 LRC。工作台和命令行共用一套处理逻辑，均支持中文、日语和英语。
+MoonKara 是用 MoonBit 开发的离线卡拉 OK 字幕工具。导入纯文本、普通 LRC 或增强型 LRC 后，可以从音频生成逐字时间，在波形上校准，再导出 ASS 字幕、LRC 或项目文件。工作台和命令行均提供中文、日语和英语界面。声学模型和注音目前面向日语。
 
 移植设计参考了 [MiliKara](https://github.com/BilyHurington/MiliKara)（MIT）。歌词解析、日语读音、音频预处理、分轨信号处理、CTC 对齐、时间校准和字幕渲染逻辑用 MoonBit 实现。可选的人声分离、日语歌声和朗读模型通过 ONNX Runtime Web 在浏览器本地运行。命令行可调用 FFmpeg 烧录视频。
 
@@ -13,24 +13,24 @@ Windows 使用 [MoonBit 工具链](https://www.moonbitlang.com/download/)、MSVC
 Start-Process .\dist\MoonKara.html
 ```
 
-生成的单文件工作台可以直接在浏览器打开，无需启动服务。歌词和音频只在本机处理。**关闭页面前请导出 LRC**，编辑历史只保存在当前页面中。
+生成的单文件工作台可直接在浏览器打开，无需启动服务。歌词和音频只在本机处理。工作台会尝试自动保存一份浏览器草稿。**需要长期保留时，请从“项目”导出项目文件并单独保存音源**。详见[项目保存与恢复](docs/session.md)。
 
 1. **试播日语示例。** 页面内置[《星の帰り道》逐字版](examples/hoshi.kara.lrc)，打开后可以静音播放并查看扫光。点选歌词行或下方单元可以定位。
-2. **校准自己的歌词。** 通过“导入歌词”打开 UTF-8 LRC，或点“编辑文本”粘贴。载入对应的 16 位 PCM WAV 文件。将进度条拖到第一句开唱的位置，点“首行移到此处”即可整体校准。
-3. **选择对齐方式。** [逐行版](examples/hoshi.lrc)等普通 LRC 可用“估算逐字时间”按音量生成草稿。若已安装日语模型，可以直接点“日语声学对齐”。两种方法都会跳过已有逐字时间的行。要换一种方法比较结果，请先撤销。
+2. **载入音视频。** 工作台可读取 WAV，并通过浏览器解码 MP3、FLAC、MP4、M4A 等文件。视频只提取音轨，支持情况取决于浏览器及编码。详见[导入和提取音轨](docs/media.md)。
+3. **对齐歌词。** 没有时间标签时，点“纯文本”粘贴歌词，或导入 UTF-8 [TXT](examples/hoshi.txt)，选择“按音量估算”或加载模型后“对齐整首歌”。[整曲对齐](docs/plain.md)成功后可一次撤销。已有[逐行 LRC](examples/hoshi.lrc)时，点“日语声学对齐”可只处理未标注的行。整首歌偏早或偏晚时，把进度条移到开唱处，点“首行移到此处”。
 4. **试听与调整。** 打开“单行循环”，拖动[波形时间轴](docs/timeline.md)上的分界线。方向键每次移动 10 毫秒，按住 Shift 则移动 1 毫秒。普通 LRC 可以边听边按 T 手动打点。相邻单元共享边界，每次调整都可以撤销。
-5. **设置样式与保存。** 点“样式”选择读音、字号和扫光前后的颜色。点“LRC”保存校准时间，点“导出 ASS”保存带样式的字幕。预览夜景不会写进字幕，浏览器与播放器的字体和断行可能略有差异。
+5. **设置样式与保存。** 点“样式”预览[星光、樱花和极光模板](docs/styles.md)，可选连续扫光、逐字跳色或当前字高亮。点“LRC”保存时间，点“导出 ASS”保存带样式的字幕。预览夜景不会写进字幕，浏览器与播放器的字体和断行可能略有差异。
 
 ## 日语注音
 
-工作台在歌词上方显示整行平假名、片假名或罗马音。内置小型歌词词表优先匹配复合词，未识别的汉字保留原文。人名、多音词和特殊唱法可以在“样式”里手动指定。词典使用 UTF-8，每行写原文和假名，中间用一个制表符分隔。
+工作台可在歌词上方或下方显示整行平假名、片假名或罗马音。内置小型歌词词表优先匹配复合词，未识别的汉字保留原文。人名、多音词和特殊唱法可以在“样式”里手动指定。词典使用 UTF-8，每行写原文和假名，中间用一个制表符分隔。
 
 ```text
 明日へ	あすえ
 夜空	よぞら
 ```
 
-自定义词条优先于内置读音。词典与样式保存在当前页面，导出的 LRC 只包含歌词和时间。需要长久复用的词条请另存为 TSV。运行 `.\setup-dictionary.ps1` 后重新构建，可在工作台和 `guide` 命令使用含 121,415 个词形的 [IPADIC 扩展词典](docs/dictionary.md)。
+自定义词条优先于内置读音。项目文件包含自定义词典与样式，导出的 LRC 只包含歌词和时间。跨项目复用的词条可另存为 TSV。运行 `.\setup-dictionary.ps1` 后重新构建，可在工作台和 `guide` 命令使用含 121,415 个词形的 [IPADIC 扩展词典](docs/dictionary.md)。
 
 ## 选装人声分离与日语声学对齐
 
@@ -52,21 +52,24 @@ Start-Process .\dist\MoonKara.html
 Start-Process .\dist\MoonKara.html
 ```
 
-用 Chrome 打开工作台，导入逐行歌词并载入匹配的 16 位 PCM WAV。有伴奏时可先点“人声分离”，分离完成后点“使用人声校准”。进入“日语声学对齐”选择对应的模型，先对齐选中行，试听后再处理其余未标注行。任务运行时关闭对话框会取消整批修改。任务完成后可以撤销，也可以点“释放模型”回收内存。
+用 Chrome 打开工作台并载入匹配的音频。有伴奏时可先点“人声分离”，分离完成后点“使用人声校准”。没有时间标签时用[纯文本模式](docs/plain.md)处理整首歌。已有逐行 LRC 时，进入“日语声学对齐”选择模型，先对齐选中行，试听后再处理其余未标注行。任务运行时关闭对话框会取消整批修改。任务完成后可以撤销，也可以点“释放模型”回收内存。
 
-每行分析到下一个不同的行首，最长 12 秒，遇到音频末尾时截断。MoonBit 将相应窗口重采样为 16 kHz 单声道，提取模型输出的最优 CTC 路径，再映射回原文。复合词如「帰り道」整体计时。未识别的读音会列出歌词序号，方便在词典里补正。拖音、和声和伴奏都可能影响结果，建议试听校准。可用[本地评测脚本](docs/singing.md#用自己的录音评测)比较起点误差。
+逐行 LRC 模式每行分析到下一个不同的行首，最长 12 秒，遇到音频末尾时截断。MoonBit 将相应窗口重采样为 16 kHz 单声道，提取模型输出的最优 CTC 路径，再映射回原文。复合词如「帰り道」整体计时。未识别的读音会列出歌词序号，方便在词典里补正。拖音、和声和伴奏都可能影响结果，建议试听校准。可用[本地评测脚本](docs/singing.md#用自己的录音评测)比较起点误差。
 
 ## 命令行
 
 ```powershell
 .\dist\MoonKara.exe --lang ja check examples/hoshi.kara.lrc
 .\dist\MoonKara.exe convert examples/hoshi.kara.lrc hoshi.ass
+.\dist\MoonKara.exe extract source.mp4 soundtrack.wav
+.\dist\MoonKara.exe align examples/hoshi.txt soundtrack.wav plain-draft.lrc
 .\dist\MoonKara.exe align examples/hoshi.lrc vocals.wav draft.lrc
 .\dist\MoonKara.exe guide examples/hoshi.kara.lrc guide.ass hira
 .\dist\MoonKara.exe burn vocals.wav guide.ass song.mp4
 ```
 
-- `align` 使用音量估算。`align` 和 `convert` 可输出 `.lrc` 或 `.ass`。声学模型入口位于工作台。
+- `extract` 通过 FFmpeg 提取第一个音轨，输出 44.1 kHz 双声道 16 位 PCM WAV。
+- `align` 接受纯文本或 LRC，使用 WAV 音量估算时间。`align` 和 `convert` 可输出 `.lrc` 或 `.ass`。声学模型入口位于工作台。
 - `guide` 输出带整行读音的 ASS，支持 `hira`、`kata`、`romaji`。可在命令末尾追加词典路径，例如 `words.tsv`。
 - `burn` 接受本地视频或 WAV、ASS 和新的 MP4 路径。WAV 模式生成 1080p 深色背景。请自备匹配的录音或视频，并安装带 libass、libx264 和 AAC 的 FFmpeg。程序优先读取 `MOONKARA_FFMPEG` 环境变量，否则从 PATH 查找。也可以在 `.tools/ffmpeg.path` 写入可执行文件的完整路径，再运行 `.\dev.ps1`。
 
@@ -89,6 +92,8 @@ Start-Process .\dist\MoonKara.html
 | --- | --- |
 | [lyrics/lrc](lyrics/lrc) 与 [lyrics/units](lyrics/units) | 解析时间标签、报告原始行号、划分显示单元 |
 | [audio](audio) | 解码 WAV、提取音量包络、估计时间边界 |
+| [plain.mbt](plain.mbt) | 解析纯文本、整曲分块推理与全局路径回溯 |
+| [workspace](workspace) | 版本化项目文件、位置和样式校验 |
 | [separation](separation) | STFT、双轨掩码、波形重建与后台推理 |
 | [timeline_edit.mbt](timeline_edit.mbt) | 逐字打点、边界拖动与最短持续时间检查 |
 | [lyrics/reading](lyrics/reading) | 日语词典、假名规范化和罗马音 |

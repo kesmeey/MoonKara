@@ -2,6 +2,8 @@
 
 ## 安装和使用
 
+本页介绍逐行 LRC 对齐。只有纯文本时请参阅[整曲对齐与多首录音评测](plain.md)，两种模式共用以下模型。
+
 在 Windows 的项目根目录运行以下命令。需要 PowerShell 7、Node.js 22、curl、MoonBit 和原生编译工具链。首次转换需要约 3 GB 的临时磁盘空间，建议预留至少 4 GB 可用内存。
 
 ```powershell

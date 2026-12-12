@@ -1,5 +1,5 @@
 // Optional local integration test. Use a hand-timed, canonical MoonKara LRC
-// as ground truth. Only the line anchors and plain lyrics go into the editor.
+// as ground truth. --plain withholds all timestamps, including line anchors.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
@@ -8,9 +8,9 @@ import assert from "node:assert/strict";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { split: { type: "boolean" }, speech: { type: "boolean" } },
+  options: { split: { type: "boolean" }, speech: { type: "boolean" }, plain: { type: "boolean" } },
 });
-if (positionals.length !== 2) throw Error("Usage: node studio/evaluate.mjs reference.kara.lrc audio.wav [--split] [--speech]");
+if (positionals.length !== 2) throw Error("Usage: node studio/evaluate.mjs reference.kara.lrc audio.wav [--plain] [--split] [--speech]");
 const [reference, audio] = positionals.map(p => resolve(p));
 const model = values.speech ? "kaiwa-kana-ctc.onnx" : "nextfire-ja.onnx";
 const require = createRequire(new URL("../.tools/browser-test/package.json", import.meta.url));
@@ -44,12 +44,17 @@ try {
     await chooser.setFiles(files);
   };
   await page.goto(new URL("../_build/MoonKara.html", import.meta.url).href);
+  if (!values.plain) {
+    await click("source");
+    await page.fill("#input", expected.map(row => row.plain).join("\n"));
+    await click("update");
+    assert(!await page.isVisible("#raw"), await status("rawError"));
+  }
   await click("source");
-  await page.fill("#input", expected.map(row => row.plain).join("\n"));
-  await click("update");
-  assert(!await page.isVisible("#raw"), await status("rawError"));
+  const original = await page.inputValue("#input");
+  await click("close");
   await pick("load", audio);
-  await page.waitForFunction(() => !document.getElementById("draft").disabled);
+  await page.waitForFunction(() => !document.getElementById("tlWave").hidden);
   assert(await page.isVisible("#tlWave"), "Waveform not visible");
   if (values.split) {
     await click("stems");
@@ -61,15 +66,25 @@ try {
     await click("stemVoice");
     assert.equal(await status("wavName"), "vocals.wav");
   }
-  await click("acoustic");
+  if (values.plain) {
+    await click("plainOpen");
+    await page.fill("#plainInput", expected.map(row => row.units.map(u => u.text).join("")).join("\n"));
+  } else {
+    await click("acoustic");
+  }
   assert(await page.isEnabled("#model"), await status("speechStatus"));
   await pick("model", "models/" + model);
   await page.waitForFunction(() => !document.getElementById("model").disabled, null, { timeout: 120000 });
-  assert(await page.isEnabled("#allLines"), await status("speechStatus"));
-  await click("allLines");
+  const action = values.plain ? "runPlain" : "allLines";
+  assert(await page.isEnabled("#" + action), await status("speechStatus"));
+  await click(action);
   await page.waitForFunction(() => !document.getElementById("model").disabled, null, { timeout: 600000 });
-  assert.match(await status("speechStatus"), new RegExp("^完成 " + expected.length + " 行"));
-  await click("speechClose");
+  if (values.plain) {
+    assert(!await page.isVisible("#speech"), await status("speechStatus"));
+  } else {
+    assert.match(await status("speechStatus"), new RegExp("^完成 " + expected.length + " 行"));
+    await click("speechClose");
+  }
   await click("source");
   const actual = parse(await page.inputValue("#input"));
   assert.equal(actual.length, expected.length);
@@ -80,11 +95,12 @@ try {
   }).sort((a, b) => a - b);
   await click("close");
   await click("undo");
-  assert.equal(await page.locator(".piece").count(), 0);
+  await click("source");
+  assert.equal(await page.inputValue("#input"), original, "Undo failed");
   assert.deepEqual(errors, []);
   const n = errorsMs.length;
   console.log(JSON.stringify({
-    model, split: !!values.split, lines: actual.length, onsets: n,
+    model, split: !!values.split, plain: !!values.plain, lines: actual.length, onsets: n,
     meanAbsoluteMs: errorsMs.reduce((a, b) => a + b) / n,
     medianAbsoluteMs: (errorsMs[Math.floor((n - 1) / 2)] + errorsMs[Math.floor(n / 2)]) / 2,
     maxAbsoluteMs: errorsMs.at(-1), within100ms: errorsMs.filter(e => e <= 100).length,
