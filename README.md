@@ -1,48 +1,66 @@
 # MoonKara
 
-MoonKara 是用 MoonBit 开发的卡拉 OK 字幕工具。首版可以检查 UTF-8 编码的逐行 LRC 歌词，定位有问题的行，并导出 ASS 字幕。移植设计参考了 [MiliKara](https://github.com/BilyHurington/MiliKara)（MIT）。
+MoonKara 用 MoonBit 处理卡拉 OK 歌词的时间轴。导入普通或增强型 LRC 后，可以跟着音频调整每个单元的起止时间，导出带扫光的 ASS 字幕和可继续编辑的 LRC。工作台和命令行共用一套处理逻辑，均支持中文、日语和英语。
 
-## 试用日语示例
+移植设计参考了 [MiliKara](https://github.com/BilyHurington/MiliKara)（MIT）。当前版本支持歌词导入、时间估算、人工校准和字幕导出。尚未接入语音模型、人声分离、自动注音或视频烧录。
 
-在 Windows 上，请准备 [MoonBit 工具链](https://www.moonbitlang.com/download/)、MSVC 和 Windows SDK。在项目根目录打开 PowerShell，运行以下命令。
+## 打开离线工作台
+
+Windows 使用 [MoonBit 工具链](https://www.moonbitlang.com/download/)、MSVC、Windows SDK 和 Node.js。在项目根目录打开 PowerShell，运行以下命令。
 
 ```powershell
-.\dev.ps1
-moon run cmd/main -- --lang ja check examples/hoshi.lrc
-moon run cmd/main -- convert examples/hoshi.lrc _build/hoshi-demo.ass
+.\dev.ps1 -Build
+Start-Process .\dist\MoonKara.html
 ```
 
-第一条 `moon` 命令会显示 `チェック完了、4 行`。第二条将[《星の帰り道》](examples/hoshi.lrc)导出到 `_build/hoshi-demo.ass`。再次导出请换一个文件名，已有文件会保留。保存正式字幕时，请把输出路径设在构建目录之外。
+生成的单文件工作台可以直接在浏览器打开，无需启动服务。歌词和音频只在本机处理。**关闭页面前请导出 LRC**，编辑历史只保存在当前页面中。
 
-`--lang` 放在子命令前，支持中文（`zh`，默认）、日语（`ja`）和英语（`en`）。此选项只影响命令行提示，歌词保留原文。
+1. **试播日语示例。** 页面内置[《星の帰り道》逐字版](examples/hoshi.kara.lrc)，打开后可以静音播放并查看扫光。点选歌词行或下方单元可以定位。
+2. **校准自己的歌词。** 通过“导入歌词”打开 UTF-8 LRC，或点“编辑文本”粘贴。载入对应的 16 位 PCM WAV 文件。将进度条拖到第一句开唱的位置，点“首行移到此处”即可整体校准。
+3. **调整逐字时间。** 若使用[逐行版](examples/hoshi.lrc)等普通 LRC，可点“估算逐字时间”生成草稿。试听后选中单元，输入起止毫秒并点“更新单元”。相邻单元共享边界。黄色下划线表示正在播放的单元，紫色表示选中的单元。
+4. **保存。** 点“LRC”保存校准后的时间标签，点“导出 ASS”生成字幕。预览中的夜景仅用于试听，ASS 文件只包含字幕。预览使用浏览器排版，播放器中的字体、断行和扫光效果可能略有不同。
 
-## 时间轴规则
+## 命令行
 
-- 同一行可以写多个时间标签。同时开始的歌词按输入顺序分别导出。
-- 每行显示到下一个不同的起始时间，最长 4 秒。末行默认显示 4 秒。
-- 时间标签缺失、格式错误、出现 `offset` 或增强型 LRC 逐字时间标签时，检查会报告行号并阻止导出。
-- 当前需要已有的逐行时间标签。音频自动对齐和逐字高亮尚未实现。
+```powershell
+.\dist\MoonKara.exe --lang ja check examples/hoshi.kara.lrc
+.\dist\MoonKara.exe convert examples/hoshi.kara.lrc hoshi.ass
+.\dist\MoonKara.exe align examples/hoshi.lrc vocals.wav draft.lrc
+```
+
+第三条命令需要自备与歌词匹配的录音，建议使用人声轨。输出扩展名可选 `.lrc` 或 `.ass`，已有文件不会被覆盖。语言选项放在子命令前，支持 `zh`（默认）、`ja` 和 `en`。退出码 0 表示成功，1 表示文件或内容错误，2 表示参数错误。
+
+## 时间和格式约定
+
+- 支持一行多个起始时间和同时开唱的多行歌词。普通行显示至下一不同起点，最长 4 秒，末行默认 4 秒。
+- 增强型 LRC 采用绝对时间。例如 `[00:01.000]<00:01.160>夜<00:01.500>空<00:02.000>に<00:03.000>` 从 1 秒显示，1.16 秒开始扫光，3 秒结束。逐字时间须递增。多次重复的行请分别填写逐字时间。
+- 明确的行尾标签优先。省略行尾时沿用普通行结束时间。若最后一个单元起点已达到或超出该时间，则给末单元预留 1 秒。
+- 文件中的 `[offset:+200]` 表示提前 200 毫秒，只在导入时应用一次。工作台“整体偏移”输入正数表示向后移动，负数表示提前。LRC 导出使用校准后的绝对毫秒，省略原文件元数据和空行。
+- 音频估算使用单声道或双声道 WAV 的 10 毫秒均方根振幅，在普通行的显示窗口内寻找有声段和音量低谷。日语拗音组合处理，汉字按字保留，拉丁字母按词分组。已有逐字时间保持原样，证据不足的行保留逐行时间。伴奏、连唱和长音都可能影响判断，请试听校对。
+- ASS 输出以厘秒计时。每个边界独立取整以避免误差累积。歌词中的花括号和反斜杠会转成全角字符，避免被播放器当成 ASS 指令。
 
 ## 开发与测试
 
-根包 `kesmeey/moonkara` 提供 `from_lrc` 和 `Project::to_ass`。文件读写和多语言提示集中在 Native 命令行入口，核心库可以独立测试。
+核心库入口为 [project.mbt](project.mbt)，时间估算见 [alignment.mbt](alignment.mbt)，单元修改与整体平移见 [editing.mbt](editing.mbt)。
 
-| 目录 | 职责 |
+| 模块 | 职责 |
 | --- | --- |
-| [lyrics/lrc](lyrics/lrc) | 解析时间标签、排序并报告原始行号 |
-| [timeline](timeline) | 计算每行的起止时间 |
-| [subtitle/ass](subtitle/ass) | 生成 ASS 样式和字幕事件，处理特殊字符 |
-| [cmd/main](cmd/main) | 处理命令行参数、文件读写和三语提示 |
+| [lyrics/lrc](lyrics/lrc) 与 [lyrics/units](lyrics/units) | 解析时间标签、报告原始行号、划分显示单元 |
+| [audio](audio) | 解码 WAV、提取音量包络、估计时间边界 |
+| [timeline](timeline) 与 [subtitle/ass](subtitle/ass) | 编排时间轴、生成 ASS 样式与扫光事件 |
+| [cmd/main](cmd/main) 与 [ui](ui) | Native 命令行、三语诊断 |
+| [studio](studio) | MoonBit JS 工作台、浏览器接口、离线打包与回归检查 |
 
-Windows 下每次打开 PowerShell 后，先运行 `.\dev.ps1`。它优先使用本地 `.tools\moonbit`，找不到时使用系统已安装的工具链。`.tools` 不纳入版本控制。运行 `.\dev.ps1 -Code` 可用同一环境启动 VS Code。
+Windows 终端先运行 `.\dev.ps1` 激活工具链。脚本优先使用 `.tools\moonbit`，也可使用系统安装的版本。运行 `.\dev.ps1 -Code` 可用同一套工具链启动 VS Code。开发环境使用 `moon 0.1.20261207`、`moonc v1.0.0-rc2+ca74ebe6d` 和 Node.js 22。
 
 ```powershell
 moon fmt --check
-moon check --deny-warn
-moon test --target native
-moon test --target wasm-gc
-moon test --target js
-moon build --release --target native
+foreach ($target in 'native', 'wasm-gc', 'js') {
+    moon check --target $target --deny-warn
+    moon test --target $target
+}
+node studio/build.mjs
+node studio/smoke.mjs
 ```
 
-JavaScript 测试需要 Node.js。Windows 发布产物位于 `_build\native\release\build\cmd\main\main.exe`。本地验证使用 `moon 0.1.20261207` 和 `moonc v1.0.0-rc2+ca74ebe6d`。
+单独构建工作台只需要 MoonBit 和 Node.js，产物位于 `_build/MoonKara.html`。浏览器回归检查使用 Chrome，可通过环境变量 `CHROME_BIN` 指定可执行文件路径。

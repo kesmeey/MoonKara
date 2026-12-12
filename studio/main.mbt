@@ -1,0 +1,306 @@
+///|
+fn Studio::pause(self : Studio) -> Unit {
+  self.playing = false
+  self.generation += 1
+  media_stop()
+  self.play_label()
+}
+
+///|
+fn Studio::tick(self : Studio, token : Int32, epoch : Double) -> Unit {
+  if self.generation != token || !self.playing {
+    return
+  }
+  let ms = if self.wav is Some(_) {
+    media_time()
+  } else {
+    (now() - epoch).min(self.duration.to_double()).to_int()
+  }
+  self.position(ms, follow=true)
+  if ms >= self.duration {
+    self.pause()
+  } else {
+    frame(fn() { self.tick(token, epoch) })
+  }
+}
+
+///|
+fn Studio::play(self : Studio) -> Unit {
+  if self.view.ms >= self.duration {
+    self.position(0, follow=true)
+  }
+  self.playing = true
+  self.play_label()
+  let token = self.generation
+  if self.wav is Some(_) {
+    media_play(self.view.ms, fn() {
+      if token == self.generation {
+        self.pause()
+        notify(
+          self.locale.pick(
+            "无法播放音频", "音声を再生できません", "Audio playback failed",
+          ),
+        )
+      }
+    })
+  }
+  let epoch = now() - self.view.ms.to_double()
+  frame(fn() { self.tick(token, epoch) })
+}
+
+///|
+fn Studio::seek(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
+  let continue_playing = self.playing && ms < self.duration
+  self.pause()
+  self.position(ms, follow~)
+  if continue_playing {
+    self.play()
+  }
+}
+
+///|
+fn Studio::choose(self : Studio, row : Int32) -> Unit {
+  let cue = self.view.song.cues[row]
+  self.view = { ..self.view, row, unit: 0, }
+  self.editor()
+  self.seek(cue.start_ms, follow=false)
+}
+
+///|
+fn Studio::replace(self : Studio, next : Snapshot) -> Unit {
+  self.pause()
+  if self.history.length() >= 50 {
+    ignore(self.history.remove(0))
+  }
+  self.history.push(self.view)
+  self.view = next
+  self.redraw()
+}
+
+///|
+fn Studio::load_lyrics(
+  self : Studio,
+  name : String,
+  input : String,
+  modal~ : Bool,
+) -> Unit {
+  match @moonkara.from_lrc(input) {
+    Err(err) => {
+      let reason = self.locale.diagnostic(err)
+      if modal {
+        text("rawError", reason)
+      } else {
+        notify(reason)
+      }
+    }
+    Ok(song) => {
+      if modal {
+        dialog(false)
+      }
+      self.replace({ song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, })
+    }
+  }
+}
+
+///|
+fn Studio::load_wave(self : Studio, name : String, data : Bytes) -> Unit {
+  match @audio.decode_wav(data) {
+    Err(code) => notify(self.locale.reason(code))
+    Ok(audio) => {
+      self.pause()
+      self.wav = Some(audio)
+      self.wav_name = name
+      attach(data)
+      let bins = FixedArray::make(200, 0.0)
+      let mut peak = 0.001
+      for i, h in audio.energy {
+        let j = (i.to_double() * 200.0 / audio.energy.length().to_double()).to_int()
+        bins[j] = bins[j].max(h)
+        peak = peak.max(h)
+      }
+      waveform(bins.map(h => h / peak))
+      self.redraw()
+    }
+  }
+}
+
+///|
+fn Studio::estimate(self : Studio) -> Unit {
+  guard self.wav is Some(audio) else { return }
+  let { estimated, kept, skipped, project, } = self.view.song.draft(audio)
+  if estimated > 0 {
+    self.replace({ ..self.view, song: project, unit: 0, })
+  }
+  notify(
+    self.locale.pick(
+      "已估算 \{estimated} 行，保留 \{kept} 行，跳过 \{skipped} 行。请试听校准草稿。",
+      "推定 \{estimated} 行、維持 \{kept} 行、スキップ \{skipped} 行。再生してご確認ください。",
+      "Estimated \{estimated}, kept \{kept}, skipped \{skipped}. Review this draft by ear.",
+    ),
+  )
+}
+
+///|
+fn Studio::shift(self : Studio, delta : Int32, row : Int32) -> Unit {
+  self.pause()
+  match self.view.song.shift(delta) {
+    Some(song) => {
+      if delta != 0 {
+        self.replace({
+          ..self.view,
+          song,
+          row,
+          unit: 0,
+          ms: song.cues[row].start_ms,
+        })
+      }
+      set_value("offset", "0")
+    }
+    None =>
+      notify(
+        self.locale.pick(
+          "请使用整数毫秒，偏移后的时间不能为负或溢出。", "移動後の時刻が有効な範囲になるように整数を指定してください。",
+          "Use an integer shift that keeps all times within range.",
+        ),
+      )
+  }
+}
+
+///|
+fn Studio::wire(self : Studio) -> Unit {
+  on("language", "change", fn() {
+    let code = value("language")
+    self.locale = match code {
+      "ja" => @ui.Ja
+      "en" => @ui.En
+      _ => @ui.Zh
+    }
+    set_language(code)
+    self.redraw()
+  })
+  on("play", "click", fn() {
+    if self.playing {
+      self.pause()
+    } else {
+      self.play()
+    }
+  })
+  on("media", "ended", fn() {
+    self.pause()
+    self.position(self.duration, follow=false)
+  })
+  on("prev", "click", fn() { self.choose(self.view.row - 1) })
+  on("next", "click", fn() { self.choose(self.view.row + 1) })
+  on("seek", "input", fn() { self.seek(integer("seek"), follow=true) })
+  on_index("lines", fn(i) { self.choose(i) })
+  on_index("units", fn(i) {
+    self.view = { ..self.view, unit: i, }
+    self.display_times()
+    self.seek(
+      self.view.song.cues[self.view.row].marks[i].start_ms,
+      follow=false,
+    )
+  })
+  on("apply", "click", fn() {
+    let v = self.view
+    let start = integer("start")
+    match v.song.retime(v.row, v.unit, start, integer("end")) {
+      Some(song) => self.replace({ ..v, song, ms: start, })
+      None =>
+        notify(
+          self.locale.pick(
+            "请使用整数毫秒，保持行内各时间点递增。", "時刻が昇順になるよう整数ミリ秒で指定してください。",
+            "Use whole milliseconds and keep boundaries in order.",
+          ),
+        )
+    }
+  })
+  on("shift", "click", fn() { self.shift(integer("offset"), self.view.row) })
+  on("anchor", "click", fn() {
+    self.shift(self.view.ms - self.view.song.cues[0].start_ms, 0)
+  })
+  on("undo", "click", fn() {
+    if self.history.pop() is Some(previous) {
+      self.pause()
+      self.view = previous
+      self.redraw()
+    }
+  })
+  on("source", "click", fn() {
+    self.pause()
+    set_value("input", self.view.song.to_lrc())
+    text("rawError", "")
+    dialog(true)
+  })
+  on("sample", "click", fn() {
+    set_value("input", example())
+    text("rawError", "")
+  })
+  on("update", "click", fn() {
+    self.load_lyrics(self.view.name, value("input"), modal=true)
+  })
+  on("close", "click", fn() { dialog(false) })
+  let failed = fn() {
+    notify(
+      self.locale.pick(
+        "文件读取失败", "ファイルを読み込めません", "Unable to read file",
+      ),
+    )
+  }
+  on("import", "click", fn() {
+    pick_file(
+      "lyrics",
+      fn(name, data) {
+        let input = @utf8.decode(data) catch {
+          _ => {
+            notify(
+              self.locale.pick(
+                "请使用 UTF-8 编码的歌词", "UTF-8 の歌詞を指定してください",
+                "Choose UTF-8 lyrics",
+              ),
+            )
+            return
+          }
+        }
+        self.load_lyrics(name, input, modal=false)
+      },
+      failed,
+    )
+  })
+  on("load", "click", fn() {
+    pick_file("wav", fn(name, data) { self.load_wave(name, data) }, failed)
+  })
+  on("detach", "click", fn() {
+    self.pause()
+    self.wav = None
+    self.wav_name = ""
+    detach()
+    self.redraw()
+  })
+  on("draft", "click", fn() { self.estimate() })
+  on("ass", "click", fn() { save("MoonKara.ass", self.view.song.to_ass()) })
+  on("lrc", "click", fn() { save("MoonKara.lrc", self.view.song.to_lrc()) })
+}
+
+///|
+fn main {
+  guard @moonkara.from_lrc(example()) is Ok(song) else {
+    abort("Invalid example")
+  }
+  let first = song.cues[0]
+  // Open just inside the sample so the two sweep colors are both visible.
+  let ms = first.start_ms + (1500).min(first.end_ms - first.start_ms - 1)
+  let unit = (first.marks.count_if(m => m.start_ms <= ms) - 1).max(0)
+  let app : Studio = {
+    view: { song, name: "星の帰り道", row: 0, unit, ms, },
+    history: [],
+    locale: @ui.Zh,
+    wav: None,
+    wav_name: "",
+    duration: 1,
+    playing: false,
+    generation: 0,
+  }
+  app.wire()
+  app.redraw()
+}

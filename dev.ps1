@@ -1,4 +1,4 @@
-param([switch]$Code)
+param([switch]$Code, [switch]$Build)
 
 $sdk = Join-Path $PSScriptRoot '.tools\moonbit'
 $bin = Join-Path $sdk 'bin'
@@ -15,6 +15,25 @@ if (-not (Get-Command moon.exe -ErrorAction SilentlyContinue)) {
 }
 moon.exe version --all
 if ($LASTEXITCODE -ne 0) { throw 'Could not load the MoonBit SDK.' }
+
+if ($Build) {
+    Push-Location -LiteralPath $PSScriptRoot
+    try {
+        moon.exe build cmd/main --release --target native --deny-warn
+        if ($LASTEXITCODE -ne 0) { throw 'Native build failed.' }
+        if (-not (Get-Command node.exe -ErrorAction SilentlyContinue)) {
+            throw 'Node.js is required to bundle the offline editor.'
+        }
+        node.exe studio/build.mjs
+        if ($LASTEXITCODE -ne 0) { throw 'Studio build failed.' }
+        $dist = New-Item -ItemType Directory -Path (Join-Path $PSScriptRoot 'dist') -Force -ErrorAction Stop
+        Copy-Item -LiteralPath '_build\native\release\build\cmd\main\main.exe' -Destination (Join-Path $dist.FullName 'MoonKara.exe') -ErrorAction Stop
+        Copy-Item -LiteralPath '_build\MoonKara.html' -Destination $dist.FullName -ErrorAction Stop
+        Write-Output "Built MoonKara.exe and MoonKara.html in $($dist.FullName)"
+    } finally {
+        Pop-Location
+    }
+}
 
 if ($Code) {
     # A running VS Code process would otherwise reuse its previous SDK environment.

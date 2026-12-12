@@ -1,5 +1,6 @@
 /.tools/
 /_build/
+/dist/
 /target/
 /.mooncakes/
 /.moonagent/

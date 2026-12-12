@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "kesmeey/moonkara",
+  "kesmeey/moonkara/audio",
+  "kesmeey/moonkara/ui",
+  "kesmeey/moonkara/timeline",
+}
+
+supported_targets = "-all+js"
+
+pkgtype(kind: "executable")

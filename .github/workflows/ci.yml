@@ -55,3 +55,7 @@ jobs:
           run_cli convert examples/hoshi.kara.lrc _build/normalized.lrc
           run_cli convert _build/normalized.lrc _build/roundtrip.ass
           cmp _build/karaoke.ass _build/roundtrip.ass
+      - name: Build and test the offline editor
+        run: |
+          node studio/build.mjs
+          node studio/smoke.mjs
