@@ -1,0 +1,30 @@
+.previewTools{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 18px;border-bottom:1px solid var(--line);min-height:47px}
+.previewTools button{font-size:12px;height:30px;gap:6px;padding:0 10px;color:#ded9ef;background:transparent}
+.previewTools button[aria-pressed=true],.previewTools button[aria-expanded=true]{background:#372d50;color:#e3d4ff;border-color:#7966ae}
+#picture{position:absolute;inset:0;margin:auto;container-type:size;isolation:isolate}
+#scene[data-original=true]{aspect-ratio:16/9}
+#scene[data-original=true] #picture{width:min(100%,calc(100cqh * var(--ratio,1.77778)));height:min(100%,calc(100cqw / var(--ratio,1.77778)))}
+#scene[data-original=true] .landscape{display:none}
+#movie{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;pointer-events:none}
+#scene[data-original=true] #captions{font-size:calc(6.66667cqh * var(--scale));line-height:1.2;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000)}
+#captions .readingPair{text-align:inherit}
+#picture:is([data-anchor="7"],[data-anchor="8"],[data-anchor="9"]) #captions{bottom:auto;top:6.66667%}
+#picture:is([data-anchor="4"],[data-anchor="5"],[data-anchor="6"]) #captions{bottom:auto;top:50%;transform:translateY(-50%)}
+#picture:is([data-anchor="1"],[data-anchor="4"],[data-anchor="7"]) #captions{text-align:left}
+#picture:is([data-anchor="3"],[data-anchor="6"],[data-anchor="9"]) #captions{text-align:right}
+#anchorGrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);background:#0f0c2329}
+#anchorGrid button{background:transparent;height:100%;border:1px dashed #f6f3ff45;border-radius:0;outline-offset:-4px}
+#anchorGrid button::before{content:'';width:6px;height:6px;border:1px solid white;border-radius:100%;box-shadow:0 1px 3px #181126}
+#anchorGrid button[aria-pressed=true]{background:#c4a3ff30;box-shadow:inset 0 0 0 2px #d0baff}
+#anchorGrid button[aria-pressed=true]::before{background:#d0baff}
+#anchorGrid button:hover,#anchorGrid button:focus-visible{background:#fff2}
+#picture:has(#anchorGrid:not([hidden])) #captions{z-index:1;pointer-events:none}
+#picture:has(#anchorGrid:not([hidden])) #captions:empty::before{content:attr(data-sample);opacity:.8}
+#prefs .anchorPref{display:flex;justify-content:space-between;margin-top:10px}
+#prefsAnchor{width:48%;height:34px;background:#13131f;font-size:14px}
+@media(max-width:555px){
+  .previewTools{gap:4px;padding:6px 8px;min-height:40px}
+  .previewTools button{font-size:11px;height:28px;gap:4px;padding:0 7px}
+  .previewTools svg{width:14px;height:14px}
+  #mode:before{margin-right:4px}
+}

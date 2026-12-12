@@ -3,6 +3,7 @@ fn Studio::pause(self : Studio) -> Unit {
   self.playing = false
   self.generation += 1
   media_stop()
+  self.sync_video()
   self.play_label()
 }
 
@@ -29,6 +30,7 @@ fn Studio::tick(self : Studio, token : Int32, epoch : Double) -> Unit {
 
 ///|
 fn Studio::play(self : Studio) -> Unit {
+  self.close_anchors()
   self.prepare_loop()
   if self.view.ms >= self.duration {
     self.position(0, follow=true)
@@ -47,6 +49,7 @@ fn Studio::play(self : Studio) -> Unit {
         )
       }
     })
+    self.sync_video()
   }
   let epoch = now() - self.view.ms.to_double()
   frame(fn() { self.tick(token, epoch) })
@@ -194,6 +197,7 @@ fn Studio::shift(self : Studio, delta : Int32, row : Int32) -> Unit {
 
 ///|
 fn Studio::wire(self : Studio) -> Unit {
+  self.wire_preview()
   self.wire_review()
   self.wire_preferences()
   self.wire_speech()
@@ -308,6 +312,7 @@ fn Studio::wire(self : Studio) -> Unit {
   self.wire_media()
   on("detach", "click", fn() {
     media_cancel()
+    self.replace_video("")
     self.review.invalidate()
     self.pause()
     self.wav = None
@@ -367,6 +372,7 @@ fn main {
     singing: false,
     busy: false,
     wav_name: "",
+    video: Absent,
     duration: 1,
     playing: false,
     generation: 0,

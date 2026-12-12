@@ -17,6 +17,12 @@ function exercise() {
   try {
     check(get("lines").children.length === 4 && get("units").children.length === 10, "sample");
     check(get("captions").textContent === "夜空に小さな星ひとつ", "preview");
+    check(get("movie").hidden && get("movieToggle").hidden && get("picture").dataset.anchor === "2",
+      "default backdrop and bottom center subtitles");
+    click("anchorToggle");
+    check(!get("anchorGrid").hidden && get("anchorGrid").children.length === 9, "position picker");
+    click("place7");
+    check(get("anchorGrid").hidden && get("picture").dataset.anchor === "7", "place at top left");
     click("project");
     check(get("sessionPanel").open && get("sessionExport").textContent.length > 0, "project menu");
     click("sessionClose");
@@ -34,6 +40,7 @@ function exercise() {
     check(get("lines").children.length === 4, "unconfirmed plain text preserves original");
     click("preferences");
     click("presetAurora");
+    check(get("prefsAnchor").value === "7", "preserve position when changing preset");
     check(get("prefsEffect").value === "focus" && get("prefsPlacement").value === "below" &&
       get("prefsSample").querySelector(".guide").textContent === "hoshinokaerimichi", "aurora template");
     click("prefsReset");
@@ -46,6 +53,7 @@ function exercise() {
     click("prefsApply");
     check(get("captions").querySelector(".guide").textContent === "よぞらにちいさなほしひとつ", "reading");
     check(get("captions").style.getPropertyValue("--accent") === "#AABBFF", "style");
+    check(get("picture").dataset.anchor === "2", "reset position");
     click("preferences");
     click("prefsReset");
     click("prefsApply");

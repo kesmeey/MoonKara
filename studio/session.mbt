@@ -236,9 +236,9 @@ fn Studio::open_session(
     self.wav is Some(_) {
     guard session_confirm(
       self.locale.pick(
-        "将替换当前项目和本地草稿，清空撤销记录并移除音频。继续吗？",
-        "現在のプロジェクトと一時保存を置き換え、履歴と音声を解除します。続けますか？",
-        "Replace the current project and draft, clear undo history and detach audio?",
+        "将替换当前项目和本地草稿，清空撤销记录并移除音视频。继续吗？",
+        "現在のプロジェクトと一時保存を置き換え、履歴と音声・動画を解除します。続けますか？",
+        "Replace the current project and draft, clear undo history and detach media?",
       ),
     ) else {
       return
@@ -276,8 +276,8 @@ fn Studio::open_session(
   if !state.failed && !state.pending {
     notify(
       self.locale.pick(
-        "项目已恢复，请重新载入对应音频。", "プロジェクトを復元しました。対応する音声を開いてください。",
-        "Project restored. Reopen the matching audio file.",
+        "项目已恢复，请重新载入对应的音频或视频。", "プロジェクトを復元しました。対応する音声または動画を開いてください。",
+        "Project restored. Reopen the matching audio or video file.",
       ),
     )
   }
@@ -358,9 +358,9 @@ fn Studio::session_labels(self : Studio) -> Unit {
   text(
     "sessionGuide",
     l.pick(
-      "项目文件保存歌词、时间轴、样式、词典和编辑位置。音频需另行载入。更换浏览器或移动工作台前，请导出项目。",
-      "歌詞、タイミング、書式、辞書、編集位置を保存します。音声は別途開いてください。ブラウザの変更や移動前に書き出してください。",
-      "Projects include lyrics, timing, style, readings and editor position. Audio is separate. Export before moving the editor or changing browsers.",
+      "项目文件保存歌词、时间轴、样式、词典和编辑位置。音视频需另行载入。更换浏览器或移动工作台前，请导出项目。",
+      "歌詞、タイミング、書式、辞書、編集位置を保存します。音声や動画は別途開いてください。ブラウザの変更や移動前に書き出してください。",
+      "Projects include lyrics, timing, style, readings and editor position. Media stays separate. Export before moving the editor or changing browsers.",
     ),
   )
   text(

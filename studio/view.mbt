@@ -27,6 +27,7 @@ priv struct Studio {
   mut singing : Bool
   mut busy : Bool
   mut wav_name : String
+  mut video : VideoMode
   mut duration : Int32
   mut playing : Bool
   mut generation : Int32
@@ -108,7 +109,10 @@ fn Studio::labels(self : Studio) -> Unit {
       "Shift every line so the first row starts at the playhead",
     ),
   )
-  title("detach", l.pick("移除音频", "音声を外す", "Remove audio"))
+  title(
+    "detach",
+    l.pick("移除音视频", "音源・動画を外す", "Remove media"),
+  )
   hide("detach", self.wav is None)
   text(
     "hint",
@@ -147,17 +151,10 @@ fn Studio::labels(self : Studio) -> Unit {
     l.pick("检查并应用", "確認して反映", "Validate and apply"),
   )
   self.play_label()
+  self.preview_labels()
   if self.wav is Some(_) {
-    text(
-      "mode",
-      l.pick("音频试听", "音声プレビュー", "Audio preview"),
-    )
     text("wavName", self.wav_name)
   } else {
-    text(
-      "mode",
-      l.pick("静音预览", "無音プレビュー", "Silent preview"),
-    )
     text("wavName", l.pick("载入音视频", "音源を開く", "Open media"))
   }
   self.timeline_labels()
@@ -253,6 +250,7 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
   markup("captions", active.join("<br>"))
   text("current", clock(t))
   progress(t, self.duration)
+  self.sync_video()
   self.cursor()
 }
 

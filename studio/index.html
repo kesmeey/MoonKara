@@ -53,10 +53,24 @@
     </div>
   </section>
   <section class="card player">
-    <div class="scene">
-      <!--SCENE-->
+    <div class="previewTools">
       <div id="mode"></div>
-      <div id="captions" lang="ja"></div>
+      <button id="movieToggle" hidden aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4z"/></svg>
+        <span id="movieLabel"></span>
+      </button>
+      <button id="anchorToggle" aria-controls="anchorGrid" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path id="anchorIcon" d="M9 16h6"/></svg>
+        <span id="anchorLabel"></span>
+      </button>
+    </div>
+    <div class="scene" id="scene">
+      <div id="picture">
+        <!--SCENE-->
+        <video id="movie" muted playsinline disablepictureinpicture preload="auto" hidden aria-hidden="true"></video>
+        <div id="captions" lang="ja"></div>
+        <div id="anchorGrid" role="group" hidden></div>
+      </div>
     </div>
     <div class="transport">
       <button id="prev" class="icon"><svg><use href="#back"/></svg></button>

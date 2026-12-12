@@ -135,6 +135,7 @@ fn fill_style(settings : @ass.Style) -> Unit {
   set_value("prefsGuide", mode)
   set_value("prefsEffect", effect_name(settings.effect))
   set_value("prefsPlacement", placement_name(settings.placement))
+  set_value("prefsAnchor", settings.anchor.to_string())
   set_value("prefsBase", settings.base)
   set_value("prefsAccent", settings.accent)
   set_value("prefsSize", settings.size.to_string())
@@ -166,6 +167,7 @@ fn read_style() -> @ass.Style? {
     guide,
     effect~,
     placement~,
+    anchor=anchor_value(),
   )
 }
 
@@ -216,9 +218,14 @@ fn Studio::wire_preferences(self : Studio) -> Unit {
   for id in ["prefsGuide", "prefsPlacement", "prefsEffect"] {
     on(id, "change", show_style)
   }
-  on("presetStarlight", "click", fn() { fill_style(@ass.preset(Starlight)) })
-  on("presetSakura", "click", fn() { fill_style(@ass.preset(Sakura)) })
-  on("presetAurora", "click", fn() { fill_style(@ass.preset(Aurora)) })
+  let preset = fn(p : @ass.Preset) {
+    let anchor = value("prefsAnchor")
+    fill_style(@ass.preset(p))
+    set_value("prefsAnchor", anchor)
+  }
+  on("presetStarlight", "click", fn() { preset(Starlight) })
+  on("presetSakura", "click", fn() { preset(Sakura) })
+  on("presetAurora", "click", fn() { preset(Aurora) })
   on("prefsTab", "click", insert_dictionary_tab)
   on("prefsReset", "click", fn() {
     fill_style(@ass.defaults())

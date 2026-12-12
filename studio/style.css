@@ -65,11 +65,11 @@ small,footer,#position{color:var(--muted);font-size:12px}
 #speech p{white-space:pre-wrap;line-height:1.8;color:#c9c7de}
 #speechStatus{background:#12121c;border-radius:9px;padding:10px 14px;max-height:24vh;overflow:auto}
 .player{display:flex;flex-direction:column}
-.scene{position:relative;isolation:isolate;flex:1;aspect-ratio:2.18;width:100%;min-height:295px;background:#141836;overflow:hidden;container-type:inline-size}
+.scene{position:relative;isolation:isolate;flex:1;aspect-ratio:2.18;width:100%;min-height:295px;background:#090912;overflow:hidden;container-type:size}
 .landscape{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
-#mode{position:absolute;top:18px;left:20px;font-size:12px;font-weight:500;padding:5px 11px;border-radius:20px;background:#12112599;border:1px solid #ffffff25;color:#efe9ff}
+#mode{font-size:12px;font-weight:500;color:#d2cbe8;margin-right:auto}
 #mode:before{content:'';display:inline-block;vertical-align:2px;width:6px;height:6px;border-radius:10px;background:#decaff;margin-right:8px}
-#captions{position:absolute;left:4%;right:4%;bottom:12%;max-height:77%;overflow:auto;text-align:center;line-height:1.38;font-size:clamp(20px,4.75cqw,52px);font-weight:750;white-space:pre-wrap;overflow-wrap:anywhere;filter:drop-shadow(0 2px 3px #0c102f)}
+#captions{position:absolute;left:4.16667%;right:4.16667%;bottom:6.66667%;max-height:86.66666%;overflow:auto;text-align:center;line-height:1.38;font-weight:750;white-space:pre-wrap;overflow-wrap:anywhere;filter:drop-shadow(0 2px 3px #0c102f)}
 #captions{color:var(--base);font-size:calc(clamp(20px,4.75cqw,52px)*var(--scale))}
 #captions .guide{display:block;font-size:.53em;font-weight:600;letter-spacing:.03em;line-height:1.6}
 #captions .sweep{color:transparent;background:linear-gradient(90deg,var(--accent) var(--fill),var(--base) var(--fill));background-clip:text;-webkit-background-clip:text}
@@ -114,7 +114,7 @@ textarea{width:100%;background:#10101a;border:1px solid #393751;border-radius:9p
   .actions{width:100%;justify-content:space-between;flex-wrap:nowrap}.actions button svg{display:none}
   button.icon{width:29px;height:32px}button.round{width:34px;height:34px}
   .timer{font-size:11px}#current{margin-left:0}.transport{gap:3px;padding:0 7px}
-  #mode{font-size:10px;left:10px;top:10px}.scene{min-height:174px}#captions{bottom:10%;font-size:calc(5.5cqw*var(--scale))}
+  #mode{font-size:11px}.scene{min-height:174px}#captions{font-size:calc(5.5cqw*var(--scale))}
   input[type=number]{width:83px}.controls button{padding:0 9px}
   .actions select{width:78px}.actions button,.actions select{padding:0 5px}
   .actions{flex-wrap:wrap;justify-content:flex-start}

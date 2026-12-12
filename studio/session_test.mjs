@@ -40,6 +40,7 @@ try {
   await click("preferences");
   await select("prefsGuide", "hiragana");
   await select("prefsPlacement", "below");
+  await select("prefsAnchor", "9");
   await select("prefsEffect", "focus");
   await page.fill("#prefsDictionary", "明日\tあす");
   await click("prefsApply");
@@ -49,12 +50,14 @@ try {
   const original = JSON.parse(readFileSync(await download.path(), "utf8"));
   assert.deepEqual(JSON.parse(await read()), original);
   assert.equal(original.plain, draft);
+  assert.equal(original.style.anchor, 9);
   assert.equal(original.ms, 710);
 
   await page.reload();
   await page.waitForSelector("#sessionPanel");
   assert.equal(await page.inputValue("#language"), "ja");
   await click("sessionRestore");
+  assert.equal(await page.getAttribute("#picture","data-anchor"), "9");
   assert.equal(await page.inputValue("#start"), "710");
   assert.match(await page.textContent("#notice"), /音声/);
   await click("plainOpen");
@@ -62,6 +65,7 @@ try {
   await click("speechClose");
   await click("preferences");
   assert.equal(await page.inputValue("#prefsPlacement"), "below");
+  assert.equal(await page.inputValue("#prefsAnchor"), "9");
   assert.equal(await page.inputValue("#prefsEffect"), "focus");
   assert.equal(await page.inputValue("#prefsDictionary"), "明日\tあす");
   await click("prefsCancel");

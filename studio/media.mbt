@@ -3,8 +3,8 @@ fn Studio::media_labels(self : Studio) -> Unit {
   title(
     "load",
     self.locale.pick(
-      "载入音频或视频的声音（WAV、MP3、FLAC、MP4 等）", "音声または動画の音声トラックを開く（WAV・MP3・FLAC・MP4 など）",
-      "Open audio or a video soundtrack (WAV, MP3, FLAC, MP4 and more)",
+      "载入音频或带声音的视频（WAV、MP3、FLAC、MP4 等）", "音声または音声付き動画を開く（WAV・MP3・FLAC・MP4 など）",
+      "Open audio or a video with sound (WAV, MP3, FLAC, MP4 and more)",
     ),
   )
 }
@@ -19,10 +19,11 @@ extern "js" fn media_cancel() -> Unit =
 extern "js" fn pick_media(
   loading : String,
   direct : (String, Bytes) -> Bool,
-  decoded : (String, Int32, FixedArray[Float], FixedArray[Float]) -> Unit,
+  decoded : (String, Int32, FixedArray[Float], FixedArray[Float]) -> Bool,
+  video : (String) -> Unit,
   failed : (String) -> Unit,
 ) -> Unit =
-  #| (loading, direct, decoded, failed) => {
+  #| (loading, direct, decoded, video, failed) => {
   #|   const input = document.getElementById("wav");
   #|   const button = document.getElementById("load");
   #|   const label = document.getElementById("wavName");
@@ -30,6 +31,7 @@ extern "js" fn pick_media(
   #|   input.onchange = async () => {
   #|     const file = input.files[0];
   #|     if (!file) return;
+  #|     input.value = "";
   #|     input.cancelRead?.();
   #|     if (file.size > 256 * 1024 * 1024) return failed("too_large");
   #|     const previous = label.textContent;
@@ -53,7 +55,8 @@ extern "js" fn pick_media(
   #|       }
   #|       // Check the duration when the browser can obtain it cheaply. A
   #|       // missing estimate is OK; the exact PCM budget is checked below.
-  #|       const probe = new Audio();
+  #|       const probe = document.createElement("video");
+  #|       let picture = false;
   #|       const url = URL.createObjectURL(file);
   #|       try {
   #|         probe.preload = "metadata";
@@ -63,6 +66,7 @@ extern "js" fn pick_media(
   #|           probe.src = url;
   #|         });
   #|         if (!active()) return;
+  #|         picture = probe.videoWidth > 0 && probe.videoHeight > 0;
   #|         // Even a mono track at 44.1 kHz needs two bytes per frame.
   #|         if (Number.isFinite(probe.duration) && probe.duration * 44100 * 2 > 128 * 1024 * 1024)
   #|           return failed("too_long");
@@ -77,8 +81,9 @@ extern "js" fn pick_media(
   #|       const audio = await context.decodeAudioData(source);
   #|       if (!active()) return;
   #|       if (audio.numberOfChannels > 2) return failed("channels");
-  #|       decoded(file.name, audio.sampleRate, audio.getChannelData(0),
+  #|       const accepted = decoded(file.name, audio.sampleRate, audio.getChannelData(0),
   #|         audio.numberOfChannels === 2 ? audio.getChannelData(1) : new Float32Array(0));
+  #|       if (accepted && picture) video(URL.createObjectURL(file));
   #|     } catch {
   #|       if (active()) failed("decode");
   #|     } finally {
@@ -129,6 +134,7 @@ fn Studio::wire_media(self : Studio) -> Unit {
   // A late decoder result must never replace the input of a running job.
   on("stems", "click", media_cancel)
   let install = fn(name, data) {
+    self.replace_video("")
     self.load_wave(name, data)
     hide("notice", true)
     media_ready()
@@ -161,10 +167,17 @@ fn Studio::wire_media(self : Studio) -> Unit {
           @audio.encode_wav(left, rate, right~)
         }
         match result {
-          Ok(data) => install(name, data)
-          Err(code) => self.media_error(code)
+          Ok(data) => {
+            install(name, data)
+            true
+          }
+          Err(code) => {
+            self.media_error(code)
+            false
+          }
         }
       },
+      fn(url) { self.replace_video(url) },
       fn(code) { self.media_error(code) },
     )
   })
