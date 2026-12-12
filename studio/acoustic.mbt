@@ -71,18 +71,16 @@ extern "js" fn infer(
 ///|
 fn Studio::speech_labels(self : Studio) -> Unit {
   let l = self.locale
+  self.plain_labels()
   text(
     "acousticText",
     l.pick(
-      "日语声学对齐", "日本語の音声アライメント", "Japanese alignment",
+      "日语声学对齐", "日本語の音声同期", "Japanese alignment",
     ),
   )
   text(
     "speechTitle",
-    l.pick(
-      "日语声学对齐 · CTC", "日本語の音声アライメント · CTC",
-      "Japanese alignment · CTC",
-    ),
+    l.pick("歌词自动对齐", "歌詞の自動同期", "Align lyrics"),
   )
   title(
     "speechClose",
@@ -103,9 +101,9 @@ fn Studio::speech_labels(self : Studio) -> Unit {
   text(
     "speechGuide",
     l.pick(
-      "载入逐行 LRC 和匹配的 WAV，从 models 选择模型。已有逐字时间会保留，缺失的读音可在“样式”里补充。\n歌声用 nextfire-ja.onnx（仅限非商业用途，CC BY-NC-SA 4.0），朗读用 kaiwa-kana-ctc.onnx。",
-      "行単位の LRC と WAV を開き、models からモデルを選択します。既存の時刻は維持します。未知語は「書式」で登録できます。\n歌声は nextfire-ja.onnx（非商用のみ、CC BY-NC-SA 4.0）、朗読は kaiwa-kana-ctc.onnx を選択してください。",
-      "Open line-timed lyrics and a WAV. Existing word times are preserved. Add missing readings in Style.\nChoose nextfire-ja.onnx for singing (noncommercial only, CC BY-NC-SA 4.0) or kaiwa-kana-ctc.onnx for speech from models.",
+      "从 models 选择日语模型。歌声用 nextfire-ja.onnx（仅限非商业用途，CC BY-NC-SA 4.0），朗读用 kaiwa-kana-ctc.onnx。生僻词可在“样式”中补充读音。",
+      "models から日本語モデルを選択します。歌声は nextfire-ja.onnx（非商用のみ、CC BY-NC-SA 4.0）、朗読は kaiwa-kana-ctc.onnx。未知語は「書式」で登録できます。",
+      "Choose a Japanese model from models. Use nextfire-ja.onnx for singing (noncommercial only, CC BY-NC-SA 4.0) or kaiwa-kana-ctc.onnx for speech. Add readings in Style.",
     ),
   )
 }
@@ -114,6 +112,12 @@ fn Studio::speech_labels(self : Studio) -> Unit {
 fn Studio::speech_controls(self : Studio) -> Unit {
   let l = self.locale
   let blocked = self.busy || !self.ready || self.wav is None
+  let empty = self.plain.trim().is_empty()
+  disable("timedTab", self.busy)
+  disable("plainTab", self.busy)
+  disable("plainInput", self.busy)
+  disable("plainDraft", self.busy || self.wav is None || empty)
+  disable("runPlain", blocked || empty)
   text(
     "modelName",
     if !self.ready {
@@ -141,7 +145,24 @@ fn Studio::speech_controls(self : Studio) -> Unit {
 ///|
 fn Studio::speech_prompt(self : Studio) -> Unit {
   let l = self.locale
-  let msg = if !has_runtime() {
+  let msg = if self.plain_mode && self.wav is None {
+    l.pick(
+      "请先关闭此窗口并载入音频。重新打开“纯文本”可继续编辑。",
+      "この画面を閉じて音源を開き、「テキスト」に戻ってください。",
+      "Close this dialog, load audio, then reopen Plain text to continue.",
+    )
+  } else if self.plain_mode && self.plain.trim().is_empty() {
+    l.pick(
+      "粘贴与音频顺序一致的歌词，每行一句。", "音源と同じ順序で歌詞を一行ずつ貼り付けてください。",
+      "Paste lyrics in the order sung, one line per phrase.",
+    )
+  } else if self.plain_mode && !self.ready {
+    l.pick(
+      "可先按音量估算草稿。日语声学对齐需加载本机模型。",
+      "音量から下書きを作れます。日本語の音声同期にはモデルが必要です。",
+      "Draft from audio levels, or load a Japanese model for acoustic alignment.",
+    )
+  } else if !has_runtime() {
     l.pick(
       "当前是轻量版。运行 setup-acoustic.ps1 后重新构建工作台。",
       "軽量版です。setup-acoustic.ps1 の実行後、再ビルドしてください。",
@@ -149,9 +170,10 @@ fn Studio::speech_prompt(self : Studio) -> Unit {
     )
   } else if self.wav is None {
     l.pick(
-      "尚未载入 WAV。", "WAV を開いてください。", "No WAV loaded.",
+      "尚未载入音频。", "音源を開いてください。", "No audio loaded.",
     )
-  } else if self.view.song.timed_count() == self.view.song.cues.length() {
+  } else if !self.plain_mode &&
+    self.view.song.timed_count() == self.view.song.cues.length() {
     l.pick(
       "所有行都已有逐字时间。请导入逐行 LRC。", "すべての行に時刻があります。行単位の LRC を開いてください。",
       "All lines already have word timing. Import a line-timed LRC.",
@@ -297,11 +319,8 @@ fn Studio::start_job(self : Studio, all : Bool) -> Unit {
 
 ///|
 fn Studio::wire_speech(self : Studio) -> Unit {
-  on("acoustic", "click", fn() {
-    self.pause()
-    self.speech_prompt()
-    modal(true)
-  })
+  self.wire_plain()
+  on("acoustic", "click", fn() { self.open_alignment(false) })
   on("speechClose", "click", fn() { modal(false) })
   on("speech", "close", fn() { if self.busy { self.cancel_speech() } })
   on("model", "click", fn() {

@@ -31,6 +31,16 @@ button.round:hover:enabled{background:#e0d5ff}
 main{display:grid;grid-template-columns:minmax(295px,31fr) minmax(0,69fr);gap:18px;padding:24px 0}
 .card,dialog{background:var(--card);border-radius:16px;border:1px solid var(--line);min-width:0;overflow:hidden}
 .track{display:flex;flex-direction:column}
+.track .title{gap:4px;flex-wrap:wrap}
+.trackActions{display:flex;align-items:center;gap:2px}
+#plainOpen{background:#322b48;color:#dacdff}
+.alignMode{display:flex;gap:3px;padding:4px;border-radius:12px;background:#10101b;margin-top:10px}
+.alignMode button{flex:1;color:#bbb8d0;background:none;border:0;height:33px}
+.alignMode button[aria-pressed=true]{background:#3a304f;color:#eee6ff}
+#plainInput{height:clamp(118px,22vh,230px);margin:0;line-height:1.7;font-family:inherit}
+#speech #plainGuide{font-size:13px;margin:12px 0 8px}
+#speechGuide{font-size:13px}
+#plainActions button{flex:1}
 .title{padding:14px 19px}
 .song{padding:0 20px 13px;align-items:baseline;flex-wrap:wrap;gap:4px}
 .song strong,#wavName,.line .word{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}

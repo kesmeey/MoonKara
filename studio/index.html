@@ -21,6 +21,7 @@
     <h1><svg viewBox="0 0 38 38" aria-hidden="true"><path fill="#b8a3ff" d="M29 30A17 17 0 1 1 19 2a16 16 0 0 0 10 28Z"/><path stroke="#ffe08b" stroke-width="3.5" stroke-linecap="round" d="M19 13v4m6-10v16m6-12v8m5-5v2"/></svg>MoonKara</h1>
     <div class="actions">
       <select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="ja">日本語</option><option value="en">English</option></select>
+      <button id="project"><span id="projectText"></span></button>
       <button id="import"><svg><use href="#open"/></svg><span id="importText"></span></button>
       <input type="file" id="lyrics" accept=".lrc,.txt,text/plain" hidden>
       <button id="preferences"><span id="preferencesText"></span></button>
@@ -32,14 +33,18 @@
 <main>
   <section class="card track">
     <div class="title flex">
-      <h2 id="trackTitle"></h2><button class="sub" id="source"><svg><use href="#pencil"/></svg><span id="sourceText"></span></button>
+      <h2 id="trackTitle"></h2>
+      <div class="trackActions">
+        <button class="sub" id="plainOpen"></button>
+        <button class="sub" id="source"><svg><use href="#pencil"/></svg><span id="sourceText"></span></button>
+      </div>
     </div>
     <div class="song flex"><strong id="name"></strong><small id="summary"></small></div>
     <div id="lines"></div>
     <div class="audio">
       <button id="load"><svg><use href="#sound"/></svg><span id="wavName"></span></button>
       <button id="detach" class="icon" hidden>×</button>
-      <input id="wav" type="file" accept=".wav,audio/wav" hidden>
+      <input id="wav" type="file" accept=".wav,.mp3,.flac,.mp4,.m4a,.ogg,.opus,.webm,.aac,.mov,audio/*,video/*" hidden>
       <button id="draft" disabled></button>
     </div>
     <div class="audioTools">
@@ -86,18 +91,31 @@
   <footer><span id="hint"></span><span id="local"></span></footer>
 </main>
 <!--PREFERENCES-->
+<!--SESSION-->
 <!--STEMS-->
 <dialog id="speech">
   <div class="flex"><h2 id="speechTitle"></h2><button class="icon" id="speechClose">×</button></div>
+  <div class="alignMode">
+    <button id="timedTab" aria-pressed="true"></button>
+    <button id="plainTab" aria-pressed="false"></button>
+  </div>
+  <div id="plainPane" hidden>
+    <p id="plainGuide"></p>
+    <textarea id="plainInput" maxlength="65536" lang="ja" spellcheck="false"></textarea>
+  </div>
   <p id="speechGuide"></p>
   <div class="inline">
     <input id="modelFile" type="file" accept=".onnx" hidden>
     <button id="model"></button><small id="modelName"></small>
   </div>
   <p id="speechStatus" role="status"></p>
-  <div class="inline">
+  <div class="inline" id="anchorActions">
     <button id="oneLine"></button>
     <button id="allLines" class="primary"></button>
+  </div>
+  <div class="inline" id="plainActions" hidden>
+    <button id="plainDraft"></button>
+    <button class="primary" id="runPlain"></button>
   </div>
 </dialog>
 <dialog id="raw">

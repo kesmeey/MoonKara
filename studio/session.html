@@ -1,0 +1,23 @@
+<dialog id="sessionPanel" aria-labelledby="sessionTitle">
+  <div class="flex">
+    <h2 id="sessionTitle"></h2>
+    <button type="button" id="sessionClose" class="icon">×</button>
+  </div>
+  <p id="sessionGuide"></p>
+  <small id="sessionCurrent"></small>
+  <div class="sessionButtons">
+    <button type="button" class="primary" id="sessionExport"></button>
+    <input type="file" id="sessionFile" hidden accept=".json,application/json">
+    <button type="button" id="sessionImport"></button>
+  </div>
+  <section>
+    <h3 id="sessionDraft"></h3>
+    <p id="sessionStatus" role="status"></p>
+    <div class="sessionButtons">
+      <button type="button" id="sessionRestore" class="primary"></button>
+      <button type="button" id="sessionKeep"></button>
+      <button type="button" id="sessionClear" class="sub"></button>
+    </div>
+  </section>
+  <div id="sessionError" role="alert"></div>
+</dialog>

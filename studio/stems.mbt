@@ -95,9 +95,9 @@ fn Studio::stems_labels(self : Studio) -> Unit {
   text(
     "splitGuide",
     l.pick(
-      "载入 WAV 后，在 models/spleeter 文件夹中同时选中 vocals.onnx 和 accompaniment.onnx。处理在本机完成。关闭此窗口可取消正在执行的任务。",
-      "WAV を開き、models/spleeter の vocals.onnx と accompaniment.onnx を同時に選択してください。ローカルで処理します。この画面を閉じると中止します。",
-      "Open a WAV and select both vocals.onnx and accompaniment.onnx from models/spleeter. Processing stays on your device. Close this dialog to cancel a running job.",
+      "载入音频后，在 models/spleeter 文件夹中同时选中 vocals.onnx 和 accompaniment.onnx。处理在本机完成。关闭此窗口可取消正在执行的任务。",
+      "音源を開き、models/spleeter の vocals.onnx と accompaniment.onnx を同時に選択してください。ローカルで処理します。この画面を閉じると中止します。",
+      "Open audio and select both vocals.onnx and accompaniment.onnx from models/spleeter. Processing stays on your device. Close this dialog to cancel a running job.",
     ),
   )
   text(
@@ -152,7 +152,7 @@ fn Studio::split_ready(self : Studio, cached : Bool) -> Unit {
       )
     } else if self.wav is None {
       l.pick(
-        "请先载入 WAV。", "先に WAV を開いてください。", "Load a WAV first.",
+        "请先载入音频。", "先に音源を開いてください。", "Load audio first.",
       )
     } else if long {
       l.pick(
@@ -186,7 +186,7 @@ fn Studio::wire_stems(self : Studio) -> Unit {
   on("splitClose", "click", fn() { stems_modal(false) })
   on("splitDialog", "close", terminate_split)
   on("detach", "click", fn() { cache = None })
-  on("wav", "change", fn() { cache = None })
+  on("wav", "media-ready", fn() { cache = None })
   on("splitChoose", "click", fn() {
     guard self.raw_wav is Some(source) else { return }
     let name = self.wav_name

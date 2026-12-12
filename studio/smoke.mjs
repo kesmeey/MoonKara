@@ -17,7 +17,26 @@ function exercise() {
   try {
     check(get("lines").children.length === 4 && get("units").children.length === 10, "sample");
     check(get("captions").textContent === "夜空に小さな星ひとつ", "preview");
+    click("project");
+    check(get("sessionPanel").open && get("sessionExport").textContent.length > 0, "project menu");
+    click("sessionClose");
+    click("plainOpen");
+    check(get("speech").open && !get("plainPane").hidden && get("runPlain").disabled, "plain mode");
+    click("speechClose");
+    click("source");
+    get("input").value = "夜空に小さな星ひとつ\n踏切の音が遠くなる";
+    click("update");
+    check(!get("raw").open && get("speech").open && !get("plainPane").hidden, "plain text detection");
+    check(get("plainInput").value.includes("踏切") && get("plainDraft").disabled, "draft without audio");
+    click("timedTab");
+    check(get("plainPane").hidden && !get("anchorActions").hidden, "timed mode");
+    click("speechClose");
+    check(get("lines").children.length === 4, "unconfirmed plain text preserves original");
     click("preferences");
+    click("presetAurora");
+    check(get("prefsEffect").value === "focus" && get("prefsPlacement").value === "below" &&
+      get("prefsSample").querySelector(".guide").textContent === "hoshinokaerimichi", "aurora template");
+    click("prefsReset");
     get("prefsGuide").value = "hiragana";
     get("prefsDictionary").value = "夜空";
     click("prefsApply");

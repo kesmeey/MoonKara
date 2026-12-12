@@ -89,6 +89,14 @@ fn Studio::load_lyrics(
   modal~ : Bool,
 ) -> Unit {
   match @moonkara.from_lrc(input) {
+    Err(_) if @moonkara.looks_untimed(input) && input.length() <= 65536 => {
+      if modal {
+        dialog(false)
+      }
+      self.plain = input
+      self.autosave()
+      self.open_alignment(true)
+    }
     Err(err) => {
       let reason = self.locale.diagnostic(err)
       if modal {
@@ -175,6 +183,7 @@ fn Studio::shift(self : Studio, delta : Int32, row : Int32) -> Unit {
 fn Studio::wire(self : Studio) -> Unit {
   self.wire_preferences()
   self.wire_speech()
+  self.wire_session()
   on("language", "change", fn() {
     let code = value("language")
     self.locale = match code {
@@ -277,10 +286,9 @@ fn Studio::wire(self : Studio) -> Unit {
       failed,
     )
   })
-  on("load", "click", fn() {
-    pick_file("wav", fn(name, data) { self.load_wave(name, data) }, failed)
-  })
+  self.wire_media()
   on("detach", "click", fn() {
+    media_cancel()
     self.pause()
     self.wav = None
     self.raw_wav = None
@@ -322,6 +330,9 @@ fn main {
   let unit = (first.marks.count_if(m => m.start_ms <= ms) - 1).max(0)
   let app : Studio = {
     timing: timeline_state(),
+    session: session_state(),
+    plain: "",
+    plain_mode: false,
     settings: @ass.defaults(),
     dictionary: {},
     dictionary_text: "",
@@ -340,5 +351,6 @@ fn main {
     generation: 0,
   }
   app.wire()
+  app.restore_session()
   app.redraw()
 }

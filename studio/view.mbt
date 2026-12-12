@@ -9,6 +9,9 @@ priv struct Snapshot {
 
 ///|
 priv struct Studio {
+  session : SessionState
+  mut plain : String
+  mut plain_mode : Bool
   timing : TimingEditor
   mut settings : @ass.Style
   mut dictionary : Map[String, String]
@@ -67,7 +70,7 @@ fn Studio::labels(self : Studio) -> Unit {
   self.preference_labels()
   self.speech_labels()
   let l = self.locale
-  text("importText", l.pick("导入歌词", "歌詞を開く", "Open LRC"))
+  text("importText", l.pick("导入歌词", "歌詞を開く", "Open lyrics"))
   text("assText", l.pick("导出 ASS", "ASS 出力", "Export ASS"))
   title(
     "lrc",
@@ -121,19 +124,16 @@ fn Studio::labels(self : Studio) -> Unit {
     "draft",
     l.pick("估算逐字时间", "タイミング推定", "Estimate timing"),
   )
-  title(
-    "load",
-    l.pick(
-      "载入 16 位 PCM WAV", "16 ビット PCM WAV を開く", "Load a 16-bit PCM WAV",
-    ),
-  )
   title("prev", l.pick("上一行", "前の行", "Previous line"))
   title("next", l.pick("下一行", "次の行", "Next line"))
   title("seek", l.pick("定位", "再生位置", "Seek"))
   title("close", l.pick("关闭", "閉じる", "Close"))
   text(
     "rawTitle",
-    l.pick("编辑 LRC 歌词", "LRC 歌詞の編集", "Edit LRC lyrics"),
+    l.pick(
+      "编辑歌词 · LRC 或纯文本", "歌詞を編集 · LRC / テキスト",
+      "Edit lyrics · LRC or plain text",
+    ),
   )
   title("input", l.pick("歌词文本", "歌詞テキスト", "Lyrics text"))
   text(
@@ -156,10 +156,12 @@ fn Studio::labels(self : Studio) -> Unit {
       "mode",
       l.pick("静音预览", "無音プレビュー", "Silent preview"),
     )
-    text("wavName", l.pick("载入 WAV", "WAV を開く", "Open WAV"))
+    text("wavName", l.pick("载入音视频", "音源を開く", "Open media"))
   }
   self.timeline_labels()
   self.stems_labels()
+  self.media_labels()
+  self.session_labels()
 }
 
 ///|
@@ -190,9 +192,9 @@ fn Studio::editor(self : Studio) -> Unit {
   let out = StringBuilder()
   if cue.marks.is_empty() {
     let plain = self.locale.pick(
-      "按 T 逐个打点，也可载入 WAV 估算或在“编辑文本”中添加逐字标签。",
-      "T キーで時刻を打ち込むか、WAV から推定するか、歌詞を直接編集できます。",
-      "Press T to tap each beat, load a WAV to estimate timing, or add timestamps in Edit text.",
+      "按 T 逐个打点，也可载入音频估算或在“编辑文本”中添加逐字标签。",
+      "T キーで時刻を打ち込むか、音声から推定するか、歌詞を直接編集できます。",
+      "Press T to tap each beat, load audio to estimate timing, or add timestamps in Edit text.",
     )
     out.write_string("<span class=\"plain\">\{plain}</span>")
   } else {
@@ -205,26 +207,6 @@ fn Studio::editor(self : Studio) -> Unit {
   }
   markup("units", out.to_string())
   self.display_times()
-}
-
-///|
-fn caption(cue : @timeline.Cue, ms : Int32) -> String {
-  if cue.marks.is_empty() {
-    return escape_text(cue.text)
-  }
-  let out = StringBuilder()
-  for i, mark in cue.marks {
-    let dt = (ms - mark.start_ms).max(0)
-    let pct = (100.0 *
-      dt.to_double() /
-      (cue.unit_end(i) - mark.start_ms).to_double())
-      .min(100.0)
-      .to_int()
-    out.write_string(
-      "<span class=\"sweep\" style=\"--fill:\{pct}%\">\{escape_text(mark.text)}</span>",
-    )
-  }
-  out.to_string()
 }
 
 ///|
@@ -241,15 +223,7 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
       if row < 0 || i == v.row {
         row = i
       }
-      let line = caption(cue, t)
-      let guide = self.guides[i]
-      active.push(
-        if guide.is_empty() {
-          line
-        } else {
-          "<span class=\"guide\">\{escape_text(guide)}</span>\{line}"
-        },
-      )
+      active.push(styled_caption(cue, t, self.guides[i], self.settings))
     }
   }
   self.view = { ..v, ms: t, }
@@ -316,4 +290,5 @@ fn Studio::redraw(self : Studio) -> Unit {
   self.labels()
   self.editor()
   self.position(v.ms, follow=false)
+  self.autosave()
 }

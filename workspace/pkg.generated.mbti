@@ -1,0 +1,33 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/workspace"
+
+import {
+  "kesmeey/moonkara",
+  "kesmeey/moonkara/subtitle/ass",
+  "kesmeey/moonkara/ui",
+}
+
+// Values
+pub fn decode(String) -> Result[(Session, Map[String, String]), String]
+
+pub fn language_code(@ui.Locale) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Session {
+  song : @moonkara.Project
+  name : String
+  plain : String
+  readings : String
+  language : @ui.Locale
+  settings : @ass.Style
+  row : Int32
+  unit : Int32
+  ms : Int32
+}
+pub fn Session::encode(Self) -> String
+
+// Type aliases
+
+// Traits

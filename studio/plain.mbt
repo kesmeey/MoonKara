@@ -1,0 +1,184 @@
+///|
+fn Studio::plain_labels(self : Studio) -> Unit {
+  let l = self.locale
+  text("plainOpen", l.pick("纯文本", "テキスト", "Plain text"))
+  title(
+    "plainOpen",
+    l.pick(
+      "为没有时间轴的歌词生成时间", "時刻のない歌詞を同期",
+      "Time lyrics without timestamps",
+    ),
+  )
+  text("timedTab", l.pick("逐行 LRC", "行単位の LRC", "Line-timed LRC"))
+  text(
+    "plainTab",
+    l.pick("纯文本歌词", "時刻なしの歌詞", "Plain text"),
+  )
+  text(
+    "plainGuide",
+    l.pick(
+      "每行一句，重复的段落也要写全。按音量可快速估算，日语模型可识别发音。成功后将替换当前歌词，可撤销。",
+      "一行ずつ繰り返しも含めて入力します。音量による推定と日本語モデルを選べます。成功時のみ歌詞が置き換わり、元に戻せます。",
+      "Enter every line in order, including repeats. Draft from levels or use a Japanese model. Success replaces the current lyrics in one undoable edit.",
+    ),
+  )
+  title(
+    "plainInput",
+    l.pick("无时间轴歌词", "時刻なしの歌詞", "Untimed lyrics"),
+  )
+  attr(
+    "plainInput", "placeholder", "夜空に小さな星ひとつ\n踏切の音が遠くなる",
+  )
+  text(
+    "plainDraft",
+    l.pick("按音量估算", "音量で推定", "Draft from levels"),
+  )
+  text(
+    "runPlain",
+    l.pick("对齐整首歌", "曲全体を同期", "Align full song"),
+  )
+}
+
+///|
+fn Studio::alignment_mode(self : Studio, plain : Bool) -> Unit {
+  self.plain_mode = plain
+  attr("timedTab", "aria-pressed", (!plain).to_string())
+  attr("plainTab", "aria-pressed", plain.to_string())
+  hide("plainPane", !plain)
+  hide("plainActions", !plain)
+  hide("anchorActions", plain)
+  if plain {
+    set_value("plainInput", self.plain)
+  }
+  self.speech_prompt()
+}
+
+///|
+fn Studio::open_alignment(self : Studio, plain : Bool) -> Unit {
+  media_cancel()
+  self.pause()
+  self.alignment_mode(plain)
+  modal(true)
+}
+
+///|
+fn Studio::plain_error(self : Studio, err : @moonkara.PlainError) -> Unit {
+  self.busy = false
+  self.speech_controls()
+  text("speechStatus", self.locale.plain_error(err))
+}
+
+///|
+fn Studio::apply_plain(
+  self : Studio,
+  result : Result[@moonkara.Project, @moonkara.PlainError],
+  draft : Bool,
+) -> Unit {
+  match result {
+    Err(reason) => self.plain_error(reason)
+    Ok(song) => {
+      self.busy = false
+      let n = song.cues.length()
+      let name = if self.wav_name.is_empty() {
+        "MoonKara"
+      } else {
+        self.wav_name
+      }
+      self.replace({ song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, })
+      self.speech_controls()
+      modal(false)
+      let l = self.locale
+      notify(
+        if draft {
+          l.pick(
+            "已按音量估算 \{n} 行。请试听校准。",
+            "音量から \{n} 行を推定しました。再生して確認してください。",
+            "Drafted \{n} lines from levels. Review by ear.",
+          )
+        } else {
+          l.pick(
+            "已对齐 \{n} 行。请试听校准。",
+            "\{n} 行を同期しました。再生して確認してください。",
+            "Aligned \{n} lines. Review by ear.",
+          )
+        },
+      )
+    }
+  }
+}
+
+///|
+/// Inference stays in the existing worker. Terminating the worker discards
+/// this uncommitted plan along with its callback, including earlier chunks.
+fn Studio::plain_step(
+  self : Studio,
+  data : Bytes,
+  plan : @moonkara.PlainPlan,
+) -> Unit {
+  guard self.raw_wav is Some(current) && same_recording(data, current) else {
+    self.plain_error(InvalidFrames)
+    return
+  }
+  while plan.next_window() is Some(w) {
+    let at = clock(w.end_ms)
+    let total = clock(self.duration)
+    text(
+      "speechStatus",
+      self.locale.pick(
+        "整曲分析中", "曲全体を解析中", "Analyzing song",
+      ) +
+      " · \{at} / \{total}",
+    )
+    guard @audio.samples16k(data, w.start_ms, w.end_ms) is Some(samples) else {
+      if plan.push_window(None) is Err(err) {
+        self.plain_error(err)
+        return
+      }
+      continue
+    }
+    infer(samples, fn(logits) {
+      if logits.is_empty() {
+        self.speech_error("inference")
+      } else if plan.push_window(Some(logits)) is Err(err) {
+        self.plain_error(err)
+      } else {
+        self.plain_step(data, plan)
+      }
+    })
+    return
+  }
+  self.apply_plain(plan.finish(), false)
+}
+
+///|
+fn Studio::wire_plain(self : Studio) -> Unit {
+  on("plainOpen", "click", fn() { self.open_alignment(true) })
+  on("timedTab", "click", fn() { self.alignment_mode(false) })
+  on("plainTab", "click", fn() { self.alignment_mode(true) })
+  on("plainInput", "input", fn() {
+    self.plain = value("plainInput")
+    self.speech_prompt()
+    self.autosave()
+  })
+  on("plainDraft", "click", fn() {
+    guard self.wav is Some(audio) && !self.busy else { return }
+    self.apply_plain(@moonkara.draft_plain(self.plain, audio), true)
+  })
+  on("runPlain", "click", fn() {
+    guard self.raw_wav is Some(data) && self.ready && !self.busy else { return }
+    match
+      @moonkara.plan_plain(
+        self.plain,
+        self.duration,
+        self.dictionary,
+        singing=self.singing,
+      ) {
+      Err(err) => self.plain_error(err)
+      Ok(plan) => {
+        self.busy = true
+        self.speech_controls()
+        self.plain_step(data, plan)
+      }
+    }
+  })
+}

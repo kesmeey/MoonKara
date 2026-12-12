@@ -1,0 +1,17 @@
+#sessionPanel{width:min(94vw,500px);max-height:92dvh;overflow:auto;overflow-wrap:anywhere;padding:18px 22px 22px}
+#sessionPanel p{margin:12px 0;line-height:1.7;color:#c9c7de;white-space:pre-line}
+#sessionPanel section{margin-top:20px;padding:16px;background:#14141f;border:1px solid var(--line);border-radius:12px}
+#sessionPanel h3{margin:0;font-size:15px}
+#sessionCurrent{display:block;margin:0 0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sessionPanel .sessionButtons{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+#sessionPanel[data-pending=true] section{border-color:#64548b}
+#sessionPanel[data-pending=true] #sessionExport{background:#292938;color:inherit;border-color:#404052}
+#sessionPanel[data-pending=true] #sessionExport:hover{background:#3c3c51}
+#sessionPanel .sessionButtons button{flex:1;min-height:38px;height:auto;padding:8px 12px;white-space:normal}
+#sessionClear{color:#f1b7ab}
+#sessionPanel section .sessionButtons button{padding-inline:8px}
+#sessionPanel section .sessionButtons #sessionKeep{flex:1.15}
+#sessionPanel section .sessionButtons #sessionRestore:disabled{background:#292938;color:#d3cee5;border-color:#404052}
+#sessionError:not(:empty){color:#ffb3ad;margin-top:12px}
+#project[data-pending=true]::after{content:"";width:7px;height:7px;background:#ffdb79;border-radius:50%}
+@media(max-width:470px){#sessionPanel{padding:12px 14px 16px}#sessionPanel section{padding:12px}#sessionPanel .sessionButtons button{padding-inline:7px;font-size:13px}}

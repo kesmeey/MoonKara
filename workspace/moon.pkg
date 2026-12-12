@@ -1,0 +1,7 @@
+import {
+  "kesmeey/moonkara",
+  "kesmeey/moonkara/lyrics/reading",
+  "kesmeey/moonkara/subtitle/ass",
+  "kesmeey/moonkara/ui",
+  "moonbitlang/core/json",
+}
