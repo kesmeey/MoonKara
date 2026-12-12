@@ -109,6 +109,7 @@ fn Studio::load_wave(self : Studio, name : String, data : Bytes) -> Unit {
     Ok(audio) => {
       self.pause()
       self.wav = Some(audio)
+      self.raw_wav = Some(data)
       self.wav_name = name
       attach(data)
       let bins = FixedArray::make(200, 0.0)
@@ -168,6 +169,8 @@ fn Studio::shift(self : Studio, delta : Int32, row : Int32) -> Unit {
 
 ///|
 fn Studio::wire(self : Studio) -> Unit {
+  self.wire_preferences()
+  self.wire_speech()
   on("language", "change", fn() {
     let code = value("language")
     self.locale = match code {
@@ -273,12 +276,22 @@ fn Studio::wire(self : Studio) -> Unit {
   on("detach", "click", fn() {
     self.pause()
     self.wav = None
+    self.raw_wav = None
     self.wav_name = ""
     detach()
     self.redraw()
   })
   on("draft", "click", fn() { self.estimate() })
-  on("ass", "click", fn() { save("MoonKara.ass", self.view.song.to_ass()) })
+  on("ass", "click", fn() {
+    save(
+      "MoonKara.ass",
+      @ass.render(
+        self.view.song.cues,
+        settings=self.settings,
+        dictionary=self.dictionary,
+      ),
+    )
+  })
   on("lrc", "click", fn() { save("MoonKara.lrc", self.view.song.to_lrc()) })
 }
 
@@ -292,10 +305,17 @@ fn main {
   let ms = first.start_ms + (1500).min(first.end_ms - first.start_ms - 1)
   let unit = (first.marks.count_if(m => m.start_ms <= ms) - 1).max(0)
   let app : Studio = {
+    settings: @ass.defaults(),
+    dictionary: {},
+    dictionary_text: "",
+    guides: [],
     view: { song, name: "星の帰り道", row: 0, unit, ms, },
     history: [],
     locale: @ui.Zh,
     wav: None,
+    raw_wav: None,
+    ready: false,
+    busy: false,
     wav_name: "",
     duration: 1,
     playing: false,

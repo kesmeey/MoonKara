@@ -1,0 +1,49 @@
+<dialog id="prefs" aria-labelledby="prefsTitle">
+  <div class="flex">
+    <h2 id="prefsTitle"></h2>
+    <button id="prefsClose" class="icon" type="button">×</button>
+  </div>
+  <div class="prefsGrid">
+    <label>
+      <span id="prefsGuideLabel"></span>
+      <select id="prefsGuide" autofocus>
+        <option id="prefsOff" value="off"></option>
+        <option id="prefsHiragana" value="hiragana"></option>
+        <option id="prefsKatakana" value="katakana"></option>
+        <option id="prefsRomaji" value="romaji"></option>
+      </select>
+    </label>
+    <label>
+      <span id="prefsSizeLabel"></span>
+      <input id="prefsSize" type="number" min="36" max="108" step="1" inputmode="numeric" required>
+    </label>
+    <label>
+      <span id="prefsAccentLabel"></span>
+      <span class="prefsColor">
+        <input type="color" id="prefsAccent" aria-labelledby="prefsAccentLabel">
+        <span id="prefsAccentHex"></span>
+      </span>
+    </label>
+    <label>
+      <span id="prefsBaseLabel"></span>
+      <span class="prefsColor">
+        <input type="color" id="prefsBase" aria-labelledby="prefsBaseLabel">
+        <span id="prefsBaseHex"></span>
+      </span>
+    </label>
+  </div>
+  <div class="flex prefsDictRow">
+    <label for="prefsDictionary" id="prefsDictLabel"></label>
+    <button type="button" class="sub" id="prefsTab"></button>
+  </div>
+  <small id="prefsHint"></small>
+  <textarea id="prefsDictionary" aria-describedby="prefsHint prefsError" lang="ja" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="明日&#9;あす&#10;星空&#9;ほしぞら"></textarea>
+  <div id="prefsError" role="alert"></div>
+  <div class="flex prefsFooter">
+    <button type="button" class="sub" id="prefsReset"></button>
+    <div class="inline">
+      <button type="button" id="prefsCancel"></button>
+      <button type="button" id="prefsApply" class="primary"></button>
+    </div>
+  </div>
+</dialog>

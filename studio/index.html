@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src blob:; media-src blob:; img-src data:">
   <title>MoonKara</title>
   <style>/*STYLES*/</style>
 </head>
@@ -23,6 +23,7 @@
       <select id="language" aria-label="Language"><option value="zh">简体中文</option><option value="ja">日本語</option><option value="en">English</option></select>
       <button id="import"><svg><use href="#open"/></svg><span id="importText"></span></button>
       <input type="file" id="lyrics" accept=".lrc,.txt,text/plain" hidden>
+      <button id="preferences"><span id="preferencesText"></span></button>
       <button id="lrc"><svg><use href="#save"/></svg>LRC</button>
       <button class="primary" id="ass"><svg><use href="#save"/></svg><span id="assText"></span></button>
     </div>
@@ -41,6 +42,7 @@
       <input id="wav" type="file" accept=".wav,audio/wav" hidden>
       <button id="draft" disabled></button>
     </div>
+    <button id="acoustic"><svg><use href="#sound"/></svg><span id="acousticText"></span></button>
   </section>
   <section class="card player">
     <div class="scene">
@@ -79,6 +81,20 @@
   </section>
   <footer><span id="hint"></span><span id="local"></span></footer>
 </main>
+<!--PREFERENCES-->
+<dialog id="speech">
+  <div class="flex"><h2 id="speechTitle"></h2><button class="icon" id="speechClose">×</button></div>
+  <p id="speechGuide"></p>
+  <div class="inline">
+    <input id="modelFile" type="file" accept=".onnx" hidden>
+    <button id="model"></button><small>kaiwa-kana-ctc.onnx</small>
+  </div>
+  <p id="speechStatus" role="status"></p>
+  <div class="inline">
+    <button id="oneLine"></button>
+    <button id="allLines" class="primary"></button>
+  </div>
+</dialog>
 <dialog id="raw">
   <div class="flex"><h2 id="rawTitle"></h2><button id="close" class="icon">×</button></div>
   <textarea id="input" spellcheck="false" autocorrect="off" wrap="off"></textarea>
@@ -86,6 +102,11 @@
   <div class="flex"><button id="sample"></button><button id="update" class="primary"></button></div>
 </dialog>
 <div id="notice" role="status" hidden></div>
+<!--ORT_LICENSE-->
+<script id="ort-runtime" type="text/plain">/*RUNTIME*/</script>
+<script id="ort-loader" type="text/plain">/*LOADER*/</script>
+<script id="ort-wasm" type="text/plain">/*WASM*/</script>
+<script id="ort-worker" type="text/plain">/*WORKER*/</script>
 <script id="example" type="text/plain"><!--EXAMPLE--></script>
 <script>/*PROGRAM*/</script>
 </body>

@@ -9,10 +9,17 @@ priv struct Snapshot {
 
 ///|
 priv struct Studio {
+  mut settings : @ass.Style
+  mut dictionary : Map[String, String]
+  mut dictionary_text : String
+  mut guides : Array[String]
   mut view : Snapshot
   history : Array[Snapshot]
   mut locale : @ui.Locale
   mut wav : @audio.Envelope?
+  mut raw_wav : Bytes?
+  mut ready : Bool
+  mut busy : Bool
   mut wav_name : String
   mut duration : Int32
   mut playing : Bool
@@ -55,6 +62,8 @@ fn Studio::play_label(self : Studio) -> Unit {
 
 ///|
 fn Studio::labels(self : Studio) -> Unit {
+  self.preference_labels()
+  self.speech_labels()
   let l = self.locale
   text("importText", l.pick("导入歌词", "歌詞を開く", "Open LRC"))
   text("assText", l.pick("导出 ASS", "ASS 出力", "Export ASS"))
@@ -227,7 +236,15 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
       if row < 0 || i == v.row {
         row = i
       }
-      active.push(caption(cue, t))
+      let line = caption(cue, t)
+      let guide = self.guides[i]
+      active.push(
+        if guide.is_empty() {
+          line
+        } else {
+          "<span class=\"guide\">\{escape_text(guide)}</span>\{line}"
+        },
+      )
     }
   }
   self.view = { ..v, ms: t, }
@@ -254,6 +271,15 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
 ///|
 fn Studio::redraw(self : Studio) -> Unit {
   let v = self.view
+  let s = self.settings
+  self.guides = v.song.cues.map(c => {
+    @ass.pronunciation(c.text, s.guide, self.dictionary)
+  })
+  attr(
+    "captions",
+    "style",
+    "--base:\{s.base};--accent:\{s.accent};--scale:\{s.size.to_double()/72.0}",
+  )
   let count = v.song.cues.length()
   let marked = v.song.timed_count()
   text(

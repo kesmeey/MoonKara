@@ -10,12 +10,30 @@ const chrome = process.env.CHROME_BIN || (process.platform === "win32"
   : "google-chrome");
 
 function exercise() {
+  // The optional WASM payload need not appear in Chrome's serialized DOM.
+  document.querySelectorAll('script[id^="ort-"]').forEach(tag => { tag.textContent = ""; });
   const get = id => document.getElementById(id);
   const click = id => get(id).click();
   const check = (cond, message) => { if (!cond) throw Error(message); };
   try {
     check(get("lines").children.length === 4 && get("units").children.length === 10, "sample");
     check(get("captions").textContent === "夜空に小さな星ひとつ", "preview");
+    click("preferences");
+    get("prefsGuide").value = "hiragana";
+    get("prefsDictionary").value = "夜空";
+    click("prefsApply");
+    check(get("prefs").open && get("prefsError").textContent.includes("第 1 行"), "invalid dictionary");
+    get("prefsDictionary").value = "夜空\tよぞら";
+    get("prefsAccent").value = "#aabbff";
+    click("prefsApply");
+    check(get("captions").querySelector(".guide").textContent === "よぞらにちいさなほしひとつ", "reading");
+    check(get("captions").style.getPropertyValue("--accent") === "#AABBFF", "style");
+    click("preferences");
+    click("prefsReset");
+    click("prefsApply");
+    click("acoustic");
+    check(get("speech").open && get("model").disabled && get("allLines").disabled, "lite editor");
+    click("speechClose");
     click("anchor");
     check(get("lines").querySelector(".time").textContent === "00:02.500", "calibration");
     click("undo");
