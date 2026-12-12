@@ -1,0 +1,18 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/separation"
+
+// Values
+pub fn prepare(Bytes) -> Result[Track, String]
+
+// Errors
+
+// Types and methods
+type Track
+pub fn Track::accept(Self, FixedArray[Float], FixedArray[Float]) -> Bool
+pub fn Track::features(Self) -> FixedArray[Float]?
+pub fn Track::finish(Self) -> (Bytes, Bytes)?
+pub fn Track::progress(Self) -> (Int32, Int32)
+
+// Type aliases
+
+// Traits

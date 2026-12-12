@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+param([switch]$RuntimeOnly)
 $ErrorActionPreference = 'Stop'
 $cache = Join-Path $PSScriptRoot '.tools\acoustic'
 $models = Join-Path $PSScriptRoot 'models'
@@ -27,7 +28,7 @@ function Test-AcousticAsset($Path, $Digest, $Algorithm = 'SHA256') {
 New-Item -ItemType Directory -Force -Path $cache, $models | Out-Null
 $missing = @($runtime.Keys | Where-Object { -not (Test-AcousticAsset (Join-Path $cache $_) $runtime[$_]) })
 $hasArchive = Test-AcousticAsset $archive $archiveHash 'SHA512'
-$hasModel = Test-AcousticAsset $model $modelHash
+$hasModel = $RuntimeOnly -or (Test-AcousticAsset $model $modelHash)
 if ($missing.Count -or -not $hasModel) {
     $chunk = Join-Path $cache ([IO.Path]::GetRandomFileName())
     $headers = "$chunk.headers"
@@ -74,4 +75,5 @@ if ($missing.Count -or -not $hasModel) {
         Remove-Item -LiteralPath $chunk, $headers -Force -ErrorAction SilentlyContinue
     }
 }
-Write-Host "Verified ONNX Runtime Web 1.22.0 and $model"
+Write-Host "Verified ONNX Runtime Web 1.22.0"
+if (-not $RuntimeOnly) { Write-Host "Verified $model" }

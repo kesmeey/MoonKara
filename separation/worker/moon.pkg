@@ -1,0 +1,7 @@
+import {
+  "kesmeey/moonkara/separation",
+}
+
+supported_targets = "-all+js"
+
+pkgtype(kind: "executable")

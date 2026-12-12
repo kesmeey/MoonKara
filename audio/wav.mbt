@@ -20,14 +20,14 @@ pub fn decode_wav(data : Bytes) -> Result[Envelope, String] {
 ///|
 /// A borrowed PCM payload. Looking up a window should only walk the chunk
 /// headers, without computing an envelope over the entire recording.
-priv struct Wave {
+pub struct Wave {
   pcm : BytesView
   rate : Int32
   stride : Int32
 }
 
 ///|
-fn parse_wave(data : Bytes) -> Result[Wave, String] {
+pub fn parse_wave(data : Bytes) -> Result[Wave, String] {
   guard data.length() >= 12 &&
     data.has_prefix(b"RIFF") &&
     data[8:].has_prefix(b"WAVE") &&
