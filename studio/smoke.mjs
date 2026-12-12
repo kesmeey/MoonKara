@@ -91,6 +91,33 @@ function exercise() {
     click("undo");
     check(!get("tlPunch").hidden && get("tlClear").hidden &&
       !get("units").querySelector(".piece") && get("captions").textContent === "きょう", "undo entire tap sequence");
+    check(get("reviewCount").textContent === "2", "review lists untimed lines");
+    click("reviewOpen");
+    get("reviewFilter").value = "pending";
+    get("reviewFilter").dispatchEvent(new Event("change"));
+    get("reviewList").children[1].click();
+    check(!get("reviewDialog").open && !get("reviewNote").hidden &&
+      get("current").textContent === "00:02.000", "jump to a review finding");
+    click("reviewNext");
+    check(get("current").textContent === "00:00.000", "review wraps around");
+    click("rangeOpen");
+    check(!get("rangePane").hidden && get("rangeRun").disabled, "range requires audio and a model");
+    click("speechClose");
+    click("source");
+    get("input").value = "[00:00.000]<00:00.000>あ<00:00.015>い<00:00.500>";
+    click("update");
+    check(get("units").querySelector(".piece.flagged") &&
+      get("lines").querySelector(".line.flagged"), "flag a short unit and its line");
+    click("reviewOpen");
+    get("reviewFilter").value = "timing";
+    get("reviewFilter").dispatchEvent(new Event("change"));
+    check(get("reviewList").querySelectorAll("button").length === 1, "timing filter");
+    click("reviewClose");
+    get("end").value = "120";
+    click("apply");
+    check(get("reviewCount").hidden && get("reviewNote").hidden, "editing fixes the finding");
+    click("undo");
+    check(!get("reviewCount").hidden && !get("reviewNote").hidden, "undo restores the finding");
     if (get("reading-lexicon").textContent) {
       check(get("reading-license").textContent.length > 0, "IPADIC notice");
       click("source");

@@ -18,8 +18,9 @@ Start-Process .\dist\MoonKara.html
 1. **试播日语示例。** 页面内置[《星の帰り道》逐字版](examples/hoshi.kara.lrc)，打开后可以静音播放并查看扫光。点选歌词行或下方单元可以定位。
 2. **载入音视频。** 工作台可读取 WAV，并通过浏览器解码 MP3、FLAC、MP4、M4A 等文件。视频只提取音轨，支持情况取决于浏览器及编码。详见[导入和提取音轨](docs/media.md)。
 3. **对齐歌词。** 没有时间标签时，点“纯文本”粘贴歌词，或导入 UTF-8 [TXT](examples/hoshi.txt)，选择“按音量估算”或加载模型后“对齐整首歌”。[整曲对齐](docs/plain.md)成功后可一次撤销。已有[逐行 LRC](examples/hoshi.lrc)时，点“日语声学对齐”可只处理未标注的行。整首歌偏早或偏晚时，把进度条移到开唱处，点“首行移到此处”。
-4. **试听与调整。** 打开“单行循环”，拖动[波形时间轴](docs/timeline.md)上的分界线。方向键每次移动 10 毫秒，按住 Shift 则移动 1 毫秒。普通 LRC 可以边听边按 T 手动打点。相邻单元共享边界，每次调整都可以撤销。
-5. **设置样式与保存。** 点“样式”预览[星光、樱花和极光模板](docs/styles.md)，可选连续扫光、逐字跳色或当前字高亮。点“LRC”保存时间，点“导出 ASS”保存带样式的字幕。预览夜景不会写进字幕，浏览器与播放器的字体和断行可能略有差异。
+4. **找到需要复听的地方。** 点[复核](docs/review.md)，按时间边界、静音、声学证据或待打点筛选，点击一条提示跳到对应歌词。橙点只提示检查，停顿与和声也可能触发。只有几行对不准时，可用[局部重对齐](docs/realign.md)指定行号和音频范围，保留其他行的时间。
+5. **试听与调整。** 打开“单行循环”，将[波形时间轴](docs/timeline.md)放大到 2×、4× 或 8×，拖动分界线。方向键每次移动 10 毫秒，按住 Shift 则移动 1 毫秒。普通 LRC 可以边听边按 T 手动打点。相邻单元共享边界，每次调整都可以撤销。
+6. **设置样式与保存。** 点“样式”预览[星光、樱花和极光模板](docs/styles.md)，可选连续扫光、逐字跳色或当前字高亮。点“LRC”保存时间，点“导出 ASS”保存带样式的字幕。预览夜景不会写进字幕，浏览器与播放器的字体和断行可能略有差异。
 
 ## 日语注音
 
@@ -93,6 +94,7 @@ Start-Process .\dist\MoonKara.html
 | [lyrics/lrc](lyrics/lrc) 与 [lyrics/units](lyrics/units) | 解析时间标签、报告原始行号、划分显示单元 |
 | [audio](audio) | 解码 WAV、提取音量包络、估计时间边界 |
 | [plain.mbt](plain.mbt) | 解析纯文本、整曲分块推理与全局路径回溯 |
+| [review.mbt](review.mbt) 与 [realign.mbt](realign.mbt) | 检查逐字时间与声学证据，限定重新对齐的行和音频范围 |
 | [workspace](workspace) | 版本化项目文件、位置和样式校验 |
 | [separation](separation) | STFT、双轨掩码、波形重建与后台推理 |
 | [timeline_edit.mbt](timeline_edit.mbt) | 逐字打点、边界拖动与最短持续时间检查 |
@@ -115,3 +117,5 @@ node studio/smoke.mjs
 ```
 
 单独构建工作台只需要 MoonBit 和 Node.js，产物位于 `_build/MoonKara.html`。运行 `node studio/build.mjs --lite` 可跳过扩展词典和可选的 [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/) 资源。浏览器回归检查使用 Chrome，可通过环境变量 `CHROME_BIN` 指定可执行文件路径。轻量版测试不需要下载模型。
+
+安装[可选的浏览器测试依赖](docs/plain.md#在本机复测)后，运行 `node studio/zoom_test.mjs` 检查缩放、播放跟随和触屏操作，运行 `node studio/session_test.mjs` 检查项目恢复。使用真实模型和自己的日语录音时，参见[局部重对齐回归测试](docs/realign.md#开发验证)。
