@@ -65,8 +65,10 @@ pub fn Project::draft(Self, @audio.Envelope) -> Draft
 pub fn Project::drag_edge(Self, Int32, Int32, Int32) -> Self?
 pub fn Project::edge_range(Self, Int32, Int32) -> (Int32, Int32)?
 pub fn Project::mark_by_taps(Self, Int32, Array[Int32]) -> Self?
+pub fn Project::parallel_text(Self, String) -> Result[Self, String]
 pub fn Project::plan_realign(Self, Int32, Int32, Int32, Int32, Int32, Map[String, String], singing? : Bool) -> Result[RealignPlan, RealignError]
 pub fn Project::realign_bounds(Self, Int32, Int32, Int32) -> Result[RealignBounds, String]
+pub fn Project::replace_text(Self, String, String, row? : Int32) -> Result[(Self, Int32), String]
 pub fn Project::retime(Self, Int32, Int32, Int32, Int32) -> Self?
 pub fn Project::review(Self, @audio.Envelope?) -> Array[ReviewIssue]
 pub fn Project::shift(Self, Int32) -> Self?
