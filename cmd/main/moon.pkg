@@ -4,6 +4,7 @@ import {
   "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/subtitle/ass",
   "kesmeey/moonkara/ui",
+  "kesmeey/moonkara/workspace",
   "moonbitlang/core/env",
   "moonbitlang/core/path",
   "moonbitlang/core/async/fs",

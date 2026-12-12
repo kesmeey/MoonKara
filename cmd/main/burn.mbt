@@ -73,6 +73,21 @@ fn burn_args(media : String, wav~ : Bool) -> Array[String] {
 
 ///|
 /// Keep temporary files on the destination volume for a no-replace rename.
+async fn staging_directory(parent : String) -> String {
+  let suffix = match @env.rand(12) {
+    Some(bytes) =>
+      bytes
+      .iter()
+      .map(b => b.to_int().to_string(radix=16).pad_start(2, '0'))
+      .join("")
+    None => @env.now().to_string()
+  }
+  let stage = "\{parent}/.moonkara-\{suffix}"
+  @fs.mkdir(stage, permission=0o700)
+  stage
+}
+
+///|
 /// Cleanup runs before the caller reports a failure and exits the process.
 async fn encode_media(
   ffmpeg : String,
@@ -86,17 +101,7 @@ async fn encode_media(
   } else {
     ffmpeg
   }
-  let parent = @path.Path(output).dirname().to_string()
-  let suffix = match @env.rand(12) {
-    Some(bytes) =>
-      bytes
-      .iter()
-      .map(b => b.to_int().to_string(radix=16).pad_start(2, '0'))
-      .join("")
-    None => @env.now().to_string()
-  }
-  let stage = "\{parent}/.moonkara-\{suffix}"
-  @fs.mkdir(stage, permission=0o700)
+  let stage = staging_directory(@path.Path(output).dirname().to_string())
   defer @fs.remove(stage)
   let caption = "\{stage}/caption.ass"
   let artifact = if task is Extract {

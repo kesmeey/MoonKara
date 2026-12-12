@@ -131,6 +131,33 @@ async fn run(
 }
 
 ///|
+async fn load_lexicon(locale : @ui.Locale) -> Result[Unit, String] {
+  guard @env.get_env_var("MOONKARA_LEXICON") is Some(file) && !file.is_empty() else {
+    return Ok(())
+  }
+  let source = @fs.read_text(file) catch {
+    _ =>
+      return Err(
+        locale.pick(
+          "扩展词典读取失败", "拡張辞書を読み込めません", "Cannot read extended dictionary",
+        ) +
+        " · " +
+        file,
+      )
+  }
+  guard @reading.install_lexicon(source) is Ok(_) else {
+    return Err(
+      locale.pick(
+        "扩展词典格式错误", "拡張辞書の形式が無効です", "Invalid extended dictionary",
+      ) +
+      " · " +
+      file,
+    )
+  }
+  Ok(())
+}
+
+///|
 async fn main {
   let args = @env.args()[1:]
   let (locale, rest) = match args {
@@ -142,6 +169,7 @@ async fn main {
   match rest {
     [] | ["-h"] | ["--help"] => @stdio.stdout.text.write(locale.help())
     ["check", path] => run(locale, path, None)
+    ["batch", .. args] => batch_command(locale, args)
     ["burn", media, subtitles, output] =>
       export_media(locale, media, Burn(subtitles), output)
     ["extract", media, output] => export_media(locale, media, Extract, output)
@@ -159,33 +187,9 @@ async fn main {
         stop(locale.help(), 2)
         return
       }
-      if @env.get_env_var("MOONKARA_LEXICON") is Some(file) && !file.is_empty() {
-        let source = @fs.read_text(file) catch {
-          _ => {
-            stop(
-              locale.pick(
-                "扩展词典读取失败", "拡張辞書を読み込めません",
-                "Cannot read extended dictionary",
-              ) +
-              " · " +
-              file,
-              1,
-            )
-            return
-          }
-        }
-        guard @reading.install_lexicon(source) is Ok(_) else {
-          stop(
-            locale.pick(
-              "扩展词典格式错误", "拡張辞書の形式が無効です",
-              "Invalid extended dictionary",
-            ) +
-            " · " +
-            file,
-            1,
-          )
-          return
-        }
+      if load_lexicon(locale) is Err(hint) {
+        stop(hint, 1)
+        return
       }
       let data = if extra is [file] {
         @fs.read_text(file) catch {

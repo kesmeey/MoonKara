@@ -40,7 +40,12 @@ pub fn Locale::help(self : Locale) -> String {
     "extract は FFmpeg で最初の音声トラックを 44.1 kHz ステレオ 16 ビット PCM WAV に変換します。",
     "extract uses FFmpeg to convert the first audio track to a 44.1 kHz stereo 16-bit PCM WAV.",
   )
-  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] extract INPUT_AUDIO_OR_VIDEO OUTPUT.wav\n  moonkara [--lang zh|ja|en] align INPUT.lrc|INPUT.txt AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] guide INPUT.lrc OUTPUT.ass hira|kata|romaji [DICT.tsv]\n  moonkara [--lang zh|ja|en] burn INPUT_VIDEO_OR_WAV SUBTITLES.ass OUTPUT.mp4\n\n\{extract}\n\{align}\n\{note}\n"
+  let batch = self.pick(
+    "batch 将多个 LRC 文件或目录中的歌词导出为 ASS，仅处理当前层。可选择 starlight、sakura、aurora 或导入项目样式。",
+    "batch は複数の LRC ファイルや指定フォルダー直下の歌詞を ASS に変換します。starlight、sakura、aurora またはプロジェクトの書式を選べます。",
+    "batch exports LRC files or folders (non-recursive) to ASS. Choose starlight, sakura, aurora or a saved project style.",
+  )
+  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] batch [--preset NAME | --style PROJECT.moonkara.json] OUTPUT_DIR INPUT...\n  moonkara [--lang zh|ja|en] extract INPUT_AUDIO_OR_VIDEO OUTPUT.wav\n  moonkara [--lang zh|ja|en] align INPUT.lrc|INPUT.txt AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] guide INPUT.lrc OUTPUT.ass hira|kata|romaji [DICT.tsv]\n  moonkara [--lang zh|ja|en] burn INPUT_VIDEO_OR_WAV SUBTITLES.ass OUTPUT.mp4\n\n\{batch}\n\{extract}\n\{align}\n\{note}\n"
 }
 
 ///|
