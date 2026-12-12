@@ -10,11 +10,19 @@ import {
 // Values
 pub fn decode(String) -> Result[(Session, Map[String, String]), String]
 
+pub fn decode_mix(String) -> Result[Mix, String]
+
 pub fn language_code(@ui.Locale) -> String
 
 // Errors
 
 // Types and methods
+pub(all) struct Mix {
+  tracks : Array[Track]
+  active : Int32
+}
+pub fn Mix::encode(Self) -> String
+
 pub(all) struct Session {
   song : @moonkara.Project
   name : String
@@ -27,6 +35,12 @@ pub(all) struct Session {
   ms : Int32
 }
 pub fn Session::encode(Self) -> String
+
+pub(all) struct Track {
+  session : Session
+  visible : Bool
+  role : String
+}
 
 // Type aliases
 

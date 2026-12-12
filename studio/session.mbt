@@ -31,7 +31,7 @@ extern "js" fn session_write(expected : String, next : String) -> Int32 =
   #| }
 
 ///|
-fn Studio::capture(self : Studio) -> String {
+fn Studio::active_session(self : Studio) -> @workspace.Session {
   let v = self.view
   let snapshot : @workspace.Session = {
     song: v.song,
@@ -44,7 +44,24 @@ fn Studio::capture(self : Studio) -> String {
     unit: v.unit,
     ms: v.ms,
   }
-  snapshot.encode()
+  snapshot
+}
+
+///|
+fn Studio::capture(self : Studio) -> String {
+  self.keep_track()
+  let m = self.mixer
+  let mix : @workspace.Mix = {
+    active: m.active,
+    tracks: m.slots.map(slot => {
+      let s = slot.track.session
+      {
+        ..slot.track,
+        session: { ..s, ms: self.view.ms, language: self.locale, },
+      }
+    }),
+  }
+  mix.encode()
 }
 
 ///|
@@ -111,6 +128,11 @@ fn Studio::storage_error(self : Studio) -> String {
 fn Studio::invalid_session(self : Studio, code : String) -> String {
   let l = self.locale
   match code {
+    "tracks" =>
+      l.pick(
+        "歌词轨道配置无效。", "トラックの設定が無効です。",
+        "Invalid track settings.",
+      )
     "style" =>
       l.pick(
         "字幕样式无效。", "字幕スタイルが無効です。", "Invalid subtitle style.",
@@ -221,7 +243,7 @@ fn Studio::open_session(
   source : String,
   restore~ : Bool,
 ) -> Unit {
-  let (s, words) = match @workspace.decode(source) {
+  let mix = match @workspace.decode_mix(source) {
     Err(code) => {
       text("sessionError", self.invalid_session(code))
       return
@@ -245,23 +267,14 @@ fn Studio::open_session(
     }
   }
   self.pause()
-  self.history.clear()
-  self.timing.taps.clear()
-  self.timing.plain_line = None
-  self.timing.looping = false
-  self.timing.drag = None
-  self.view = {
-    song: s.song,
-    name: s.name,
-    row: s.row,
-    unit: s.unit,
-    ms: s.ms,
+  let s = mix.tracks[mix.active].session
+  for field in ["newName", "newText", "query", "replacement"] {
+    set_value(field, "")
   }
-  self.settings = s.settings
-  self.dictionary = words
-  self.dictionary_text = s.readings
+  set_checked("lineOnly", false)
+  self.mixer.slots = mix.tracks.map(new_slot)
+  self.activate(mix.active, s.ms)
   self.locale = s.language
-  self.plain = s.plain
   let language = @workspace.language_code(s.language)
   set_value("language", language)
   set_language(language)

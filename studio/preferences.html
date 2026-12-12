@@ -27,6 +27,7 @@
       <span id="prefsGuideLabel"></span>
       <select id="prefsGuide" autofocus>
         <option id="prefsOff" value="off"></option>
+        <option id="prefsRuby" value="ruby"></option>
         <option id="prefsHiragana" value="hiragana"></option>
         <option id="prefsKatakana" value="katakana"></option>
         <option id="prefsRomaji" value="romaji"></option>
@@ -54,6 +55,15 @@
       </span>
     </label>
   </div>
+  <details id="effectsBox">
+    <summary id="effectsLabel"></summary>
+    <div class="prefsGrid">
+      <label><span id="outlineLabel"></span><input type="number" id="prefsOutline" min="0" max="10" step="1"></label>
+      <label><span id="shadowLabel"></span><input type="number" id="prefsShadow" min="0" max="8" step="1"></label>
+      <label><span id="fadeLabel"></span><input type="number" id="prefsFade" min="0" max="1000" step="1"></label>
+      <div class="gradientField"><label><input type="checkbox" id="gradientOn"><span id="gradientLabel"></span></label><input type="color" id="prefsGradient" aria-labelledby="gradientLabel"></div>
+    </div>
+  </details>
   <div class="flex prefsDictRow">
     <label for="prefsDictionary" id="prefsDictLabel"></label>
     <button type="button" class="sub" id="prefsTab"></button>

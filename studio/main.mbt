@@ -135,7 +135,7 @@ fn Studio::load_wave(self : Studio, name : String, data : Bytes) -> Unit {
     Err(code) => notify(self.locale.reason(code))
     Ok(audio) => {
       self.pause()
-      self.review.invalidate()
+      self.invalidate_audio()
       self.wav = Some(audio)
       self.raw_wav = Some(data)
       self.wav_name = name
@@ -197,6 +197,8 @@ fn Studio::shift(self : Studio, delta : Int32, row : Int32) -> Unit {
 
 ///|
 fn Studio::wire(self : Studio) -> Unit {
+  self.wire_tracks()
+  self.wire_find()
   self.wire_preview()
   self.wire_review()
   self.wire_preferences()
@@ -290,9 +292,13 @@ fn Studio::wire(self : Studio) -> Unit {
     )
   }
   on("import", "click", fn() {
+    let epoch = self.mixer.epoch
     pick_file(
       "lyrics",
       fn(name, data) {
+        if epoch != self.mixer.epoch {
+          return
+        }
         let input = @utf8.decode(data) catch {
           _ => {
             notify(
@@ -313,7 +319,7 @@ fn Studio::wire(self : Studio) -> Unit {
   on("detach", "click", fn() {
     media_cancel()
     self.replace_video("")
-    self.review.invalidate()
+    self.invalidate_audio()
     self.pause()
     self.wav = None
     self.raw_wav = None
@@ -322,16 +328,7 @@ fn Studio::wire(self : Studio) -> Unit {
     self.redraw()
   })
   on("draft", "click", fn() { self.estimate() })
-  on("ass", "click", fn() {
-    save(
-      "MoonKara.ass",
-      @ass.render(
-        self.view.song.cues,
-        settings=self.settings,
-        dictionary=self.dictionary,
-      ),
-    )
-  })
+  on("ass", "click", fn() { save("MoonKara.ass", self.export_tracks()) })
   on("lrc", "click", fn() { save("MoonKara.lrc", self.view.song.to_lrc()) })
   self.wire_timeline()
   self.wire_stems()
@@ -354,6 +351,7 @@ fn main {
   let ms = first.start_ms + (1500).min(first.end_ms - first.start_ms - 1)
   let unit = (first.marks.count_if(m => m.start_ms <= ms) - 1).max(0)
   let app : Studio = {
+    mixer: { slots: [], active: 0, epoch: 0, },
     timing: timeline_state(),
     session: session_state(),
     plain: "",
@@ -377,6 +375,10 @@ fn main {
     playing: false,
     generation: 0,
   }
+  app.mixer.slots.push(
+    new_slot({ session: app.active_session(), visible: true, role: "main", }),
+  )
+  app.activate(0, ms)
   app.wire()
   app.restore_session()
   app.redraw()

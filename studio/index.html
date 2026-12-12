@@ -39,6 +39,11 @@
         <button class="sub" id="source"><svg><use href="#pencil"/></svg><span id="sourceText"></span></button>
       </div>
     </div>
+    <div id="trackBar">
+      <select id="trackSelect"></select>
+      <button id="trackOpen"><span id="trackButton"></span></button>
+      <button id="findOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
+    </div>
     <div class="song flex"><strong id="name"></strong><small id="summary"></small></div>
     <div id="lines"></div>
     <div class="audio">
@@ -68,6 +73,7 @@
       <div id="picture">
         <!--SCENE-->
         <video id="movie" muted playsinline disablepictureinpicture preload="auto" hidden aria-hidden="true"></video>
+        <div id="others" lang="ja"></div>
         <div id="captions" lang="ja"></div>
         <div id="anchorGrid" role="group" hidden></div>
       </div>
@@ -110,6 +116,7 @@
   <footer><span id="hint"></span><span id="local"></span></footer>
 </main>
 <!--PREFERENCES-->
+<!--TRACKS-->
 <!--SESSION-->
 <!--STEMS-->
 <dialog id="reviewDialog" aria-labelledby="reviewTitle">

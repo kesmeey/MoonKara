@@ -63,6 +63,23 @@ fn Studio::preference_labels(self : Studio) -> Unit {
     l.pick("日语注音", "日本語の読み方", "Japanese reading"),
   )
   text("prefsOff", l.pick("关闭", "なし", "Off"))
+  text("prefsRuby", l.pick("逐词振假名", "振り仮名", "Furigana"))
+  text(
+    "effectsLabel",
+    l.pick(
+      "描边、阴影与渐变", "縁取り・影・グラデーション", "Outline, shadow and gradient",
+    ),
+  )
+  text("outlineLabel", l.pick("描边", "縁取り", "Outline") + " (0–10)")
+  text("shadowLabel", l.pick("阴影", "影", "Shadow") + " (0–8)")
+  text(
+    "fadeLabel",
+    l.pick("淡入淡出", "フェード", "Fade") + " (0–1000 ms)",
+  )
+  text(
+    "gradientLabel",
+    l.pick("逐字渐变终色", "最後の文字色", "Gradient end"),
+  )
   text("prefsHiragana", l.pick("平假名", "ひらがな", "Hiragana"))
   text("prefsKatakana", l.pick("片假名", "カタカナ", "Katakana"))
   text("prefsRomaji", l.pick("罗马音", "ローマ字", "Romaji"))
@@ -114,7 +131,16 @@ fn placement_name(placement : @ass.Placement) -> String {
 }
 
 ///|
+extern "js" fn checked(id : String) -> Bool =
+  #| id => document.getElementById(id).checked
+
+///|
+extern "js" fn set_checked(id : String, v : Bool) -> Unit =
+  #| (id,v) => { document.getElementById(id).checked=v; }
+
+///|
 fn show_style() -> Unit {
+  disable("prefsGradient", !checked("gradientOn"))
   text("prefsBaseHex", value("prefsBase").to_upper())
   text("prefsAccentHex", value("prefsAccent").to_upper())
   disable("prefsPlacement", value("prefsGuide") == "off")
@@ -128,6 +154,7 @@ fn show_style() -> Unit {
 fn fill_style(settings : @ass.Style) -> Unit {
   let mode = match settings.guide {
     Off => "off"
+    Ruby => "ruby"
     Hiragana => "hiragana"
     Katakana => "katakana"
     Romaji => "romaji"
@@ -139,12 +166,25 @@ fn fill_style(settings : @ass.Style) -> Unit {
   set_value("prefsBase", settings.base)
   set_value("prefsAccent", settings.accent)
   set_value("prefsSize", settings.size.to_string())
+  set_value("prefsOutline", settings.outline.to_string())
+  set_value("prefsShadow", settings.shadow.to_string())
+  set_value("prefsFade", settings.fade.to_string())
+  set_checked("gradientOn", !settings.gradient.is_empty())
+  set_value(
+    "prefsGradient",
+    if settings.gradient.is_empty() {
+      "#83DBFF"
+    } else {
+      settings.gradient
+    },
+  )
   show_style()
 }
 
 ///|
 fn read_style() -> @ass.Style? {
   let guide : @ass.Guide = match value("prefsGuide") {
+    "ruby" => Ruby
     "hiragana" => Hiragana
     "katakana" => Katakana
     "romaji" => Romaji
@@ -168,6 +208,10 @@ fn read_style() -> @ass.Style? {
     effect~,
     placement~,
     anchor=anchor_value(),
+    outline=integer("prefsOutline"),
+    shadow=integer("prefsShadow"),
+    fade=integer("prefsFade"),
+    gradient=if checked("gradientOn") { value("prefsGradient") } else { "" },
   )
 }
 
@@ -178,8 +222,9 @@ fn Studio::apply_preferences(self : Studio) -> Unit {
     text(
       "prefsError",
       self.locale.pick(
-        "字号请输入 36 到 108 之间的整数。", "文字サイズには 36 から 108 までの整数を指定してください。",
-        "Use a whole number from 36 to 108 for the font size.",
+        "请检查字号、描边、阴影和淡入淡出，各项须为范围内的整数。",
+        "文字サイズ・縁取り・影・フェードを範囲内の整数で指定してください。",
+        "Check the font size, outline, shadow and fade. Use whole numbers within the limits.",
       ),
     )
     return
@@ -212,7 +257,11 @@ fn Studio::wire_preferences(self : Studio) -> Unit {
     text("prefsError", "")
     preferences_dialog(true)
   })
-  for id in ["prefsBase", "prefsAccent", "prefsSize"] {
+  for
+    id in [
+      "prefsBase", "prefsAccent", "prefsSize", "prefsFade", "prefsShadow", "prefsOutline",
+      "prefsGradient", "gradientOn",
+    ] {
     on(id, "input", show_style)
   }
   for id in ["prefsGuide", "prefsPlacement", "prefsEffect"] {

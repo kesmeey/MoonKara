@@ -10,16 +10,17 @@ priv struct Snapshot {
 ///|
 priv struct Studio {
   session : SessionState
+  mixer : Mixer
   mut plain : String
   mut alignment : AlignMode
-  review : ReviewState
-  timing : TimingEditor
+  mut review : ReviewState
+  mut timing : TimingEditor
   mut settings : @ass.Style
   mut dictionary : Map[String, String]
   mut dictionary_text : String
-  mut guides : Array[String]
+  mut guides : Array[GuideLine]
   mut view : Snapshot
-  history : Array[HistoryEntry]
+  mut history : Array[HistoryEntry]
   mut locale : @ui.Locale
   mut wav : @audio.Envelope?
   mut raw_wav : Bytes?
@@ -69,6 +70,8 @@ fn Studio::play_label(self : Studio) -> Unit {
 
 ///|
 fn Studio::labels(self : Studio) -> Unit {
+  self.track_labels()
+  self.find_labels()
   self.review_labels()
   self.preference_labels()
   self.speech_labels()
@@ -247,7 +250,15 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
     }
   }
   highlight(sounding)
-  markup("captions", active.join("<br>"))
+  markup(
+    "captions",
+    if self.mixer.current().track.visible {
+      active.join("<br>")
+    } else {
+      ""
+    },
+  )
+  self.companion_captions(t)
   text("current", clock(t))
   progress(t, self.duration)
   self.sync_video()
@@ -259,14 +270,9 @@ fn Studio::redraw(self : Studio) -> Unit {
   let v = self.view
   self.refresh_review()
   let s = self.settings
-  self.guides = v.song.cues.map(c => {
-    @ass.pronunciation(c.text, s.guide, self.dictionary)
-  })
-  attr(
-    "captions",
-    "style",
-    "--base:\{s.base};--accent:\{s.accent};--scale:\{s.size.to_double()/72.0}",
-  )
+  self.guides = v.song.cues.map(c => prepare_guide(c.text, s, self.dictionary))
+  self.keep_track()
+  attr("captions", "style", caption_style(s))
   let count = v.song.cues.length()
   let marked = v.song.timed_count()
   text(
@@ -292,7 +298,7 @@ fn Studio::redraw(self : Studio) -> Unit {
   markup("lines", out.to_string())
   self.duration = match self.wav {
     Some(audio) => audio.duration_ms
-    None => duration
+    None => self.track_duration(duration)
   }
   text("duration", clock(self.duration))
   self.labels()

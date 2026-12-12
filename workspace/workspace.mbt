@@ -14,6 +14,40 @@ pub(all) struct Session {
 }
 
 ///|
+/// Tracks have independent editable sessions. Visibility affects the picture
+/// and export, never whether a session is saved or checked on import.
+pub(all) struct Track {
+  session : Session
+  visible : Bool
+  role : String
+}
+
+///|
+/// Up to four tracks in display order. The active index is zero-based and
+/// may refer to a hidden track while another one is visible.
+pub(all) struct Mix {
+  tracks : Array[Track]
+  active : Int32
+}
+
+///|
+#derive(ToJson, FromJson)
+priv struct TrackDocument {
+  session : Json
+  visible : Bool
+  role : String
+}
+
+///|
+#derive(ToJson, FromJson)
+priv struct MixDocument {
+  format : String
+  version : Int32
+  active : Int32
+  tracks : Array[TrackDocument]
+}
+
+///|
 #derive(ToJson, FromJson)
 priv struct Appearance {
   base : String
@@ -23,6 +57,10 @@ priv struct Appearance {
   effect : String
   placement : String
   anchor : Int32
+  outline : Int32
+  shadow : Int32
+  fade : Int32
+  gradient : String
 }
 
 ///|
@@ -51,7 +89,7 @@ pub fn language_code(locale : @ui.Locale) -> String {
 }
 
 ///|
-pub fn Session::encode(self : Session) -> String {
+fn Session::document(self : Session) -> Json {
   let s = self.settings
   let data : Document = {
     format: "MoonKara",
@@ -70,6 +108,7 @@ pub fn Session::encode(self : Session) -> String {
         Hiragana => "hiragana"
         Katakana => "katakana"
         Romaji => "romaji"
+        Ruby => "ruby"
       },
       effect: match s.effect {
         Sweep => "sweep"
@@ -81,12 +120,42 @@ pub fn Session::encode(self : Session) -> String {
         Below => "below"
       },
       anchor: s.anchor,
+      outline: s.outline,
+      shadow: s.shadow,
+      fade: s.fade,
+      gradient: s.gradient,
     },
     row: self.row,
     unit: self.unit,
     ms: self.ms,
   }
-  @json.to_json(data).stringify()
+  @json.to_json(data)
+}
+
+///|
+pub fn Session::encode(self : Session) -> String {
+  self.document().stringify()
+}
+
+///|
+/// A visible main track with no siblings has no extra metadata to store.
+/// Keep the original single-track format in that case.
+pub fn Mix::encode(self : Mix) -> String {
+  if self.active == 0 &&
+    self.tracks is [{ session, visible: true, role: "main", }] {
+    return session.encode()
+  }
+  let d : MixDocument = {
+    format: "MoonKara",
+    version: 2,
+    active: self.active,
+    tracks: self.tracks.map(t => {
+      session: t.session.document(),
+      visible: t.visible,
+      role: t.role,
+    }),
+  }
+  @json.to_json(d).stringify()
 }
 
 ///|
@@ -96,6 +165,7 @@ fn Appearance::validate(self : Appearance) -> @ass.Style? {
     "hiragana" => Hiragana
     "katakana" => Katakana
     "romaji" => Romaji
+    "ruby" => Ruby
     _ => return None
   }
   let effect : @ass.Effect = match self.effect {
@@ -117,27 +187,40 @@ fn Appearance::validate(self : Appearance) -> @ass.Style? {
     effect~,
     placement~,
     anchor=self.anchor,
+    outline=self.outline,
+    shadow=self.shadow,
+    fade=self.fade,
+    gradient=self.gradient,
   )
 }
 
 ///|
 /// Validate all fields before the caller replaces any editor state. Reuse the
 /// normal project, dictionary and style validators for imported files.
-pub fn decode(
-  source : String,
+fn decode_session(
+  json : Json,
 ) -> Result[(Session, Map[String, String]), String] {
-  let json = @json.parse(
-    source.trim_start(chars="\u{FEFF}"),
-    reject_duplicate_keys=true,
-  ) catch {
-    _ => return Err("format")
+  guard json is Object(root) &&
+    !root.contains("tracks") &&
+    !root.contains("active") &&
+    root.get("style") is Some(Object(fields)) else {
+    return Err("format")
   }
-  // Version 1 originally used bottom center. Default only missing fields,
-  // so that explicit nulls and other invalid values fail normal validation.
-  if json is Object(root) &&
-    root.get("style") is Some(Object(fields)) &&
-    !fields.contains("anchor") {
-    fields["anchor"] = 2
+  // Fill only missing fields. Explicit nulls and malformed values must
+  // still reach the same strict validators as values in a new file.
+  for
+    (key, fallback) in [
+      ("anchor", 2),
+      ("outline", 4),
+      ("shadow", 1),
+      ("fade", 0),
+    ] {
+    if !fields.contains(key) {
+      fields[key] = @json.to_json(fallback)
+    }
+  }
+  if !fields.contains("gradient") {
+    fields["gradient"] = ""
   }
   let d : Document = @json.from_json(json) catch { _ => return Err("format") }
   guard d.format == "MoonKara" && d.version == 1 else { return Err("format") }
@@ -183,4 +266,78 @@ pub fn decode(
     ms: d.ms,
   }
   Ok((session, words))
+}
+
+///|
+/// Decode each session exactly once. Keep the selected dictionary for
+/// single-track consumers such as batch style import.
+fn decode_checked(
+  source : String,
+) -> Result[(Mix, Map[String, String]), String] {
+  let json = @json.parse(
+    source.trim_start(chars="\u{FEFF}"),
+    reject_duplicate_keys=true,
+  ) catch {
+    _ => return Err("format")
+  }
+  guard json is Object(root) else { return Err("format") }
+  guard root.get("tracks") is Some(Array(items)) else {
+    return match decode_session(json) {
+      Err(reason) => Err(reason)
+      Ok((session, words)) =>
+        Ok(
+          (
+            { tracks: [{ session, visible: true, role: "main", }], active: 0, },
+            words,
+          ),
+        )
+    }
+  }
+  guard items.length() >= 1 && items.length() <= 4 else { return Err("tracks") }
+  let d : MixDocument = @json.from_json(json) catch {
+    _ => return Err("format")
+  }
+  guard d.format == "MoonKara" && d.version == 2 && !root.contains("lyrics") else {
+    return Err("format")
+  }
+  guard d.active >= 0 && d.active < items.length() else {
+    return Err("position")
+  }
+  guard d.tracks.any(t => t.visible) else { return Err("tracks") }
+  let tracks : Array[Track] = []
+  let mut selected : Map[String, String] = Map([])
+  for i, t in d.tracks {
+    guard t.role is ("main" | "translation" | "harmony" | "duet") else {
+      return Err("tracks")
+    }
+    match decode_session(t.session) {
+      Err(reason) => return Err(reason)
+      Ok((session, words)) => {
+        tracks.push({ session, visible: t.visible, role: t.role, })
+        if i == d.active {
+          selected = words
+        }
+      }
+    }
+  }
+  Ok(({ tracks, active: d.active, }, selected))
+}
+
+///|
+pub fn decode_mix(source : String) -> Result[Mix, String] {
+  match decode_checked(source) {
+    Ok((mix, _)) => Ok(mix)
+    Err(reason) => Err(reason)
+  }
+}
+
+///|
+/// Load the selected session only after every track has been checked.
+pub fn decode(
+  source : String,
+) -> Result[(Session, Map[String, String]), String] {
+  match decode_checked(source) {
+    Ok((mix, words)) => Ok((mix.tracks[mix.active].session, words))
+    Err(reason) => Err(reason)
+  }
 }

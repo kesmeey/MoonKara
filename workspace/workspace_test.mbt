@@ -151,3 +151,154 @@ test "validate cursor indices before the editor attempts to select anything" {
     assert_true(@workspace.decode(invalid.encode()) is Err("position"))
   }
 }
+
+///|
+test "a legacy project opens as one visible main track and keeps default effects" {
+  let source =
+    #|{"format":"MoonKara","version":1,"name":"春","lyrics":"[00:00.000]春\n","plain":"","readings":"","language":"ja","style":{"base":"#123456","accent":"#AABBCC","size":64,"guide":"off","effect":"step","placement":"above"},"row":0,"unit":0,"ms":350}
+  guard @workspace.decode_mix(source) is Ok(mix) else { fail("legacy") }
+  assert_eq(mix.active, 0)
+  assert_eq(mix.tracks.length(), 1)
+  let track = mix.tracks[0]
+  assert_true(track.visible)
+  assert_eq(track.role, "main")
+  let style = track.session.settings
+  assert_eq(
+    (style.anchor, style.outline, style.shadow, style.fade, style.gradient),
+    (2, 4, 1, 0, ""),
+  )
+  assert_eq(mix.encode(), track.session.encode())
+  assert_true(mix.encode().contains("\"version\":1"))
+}
+
+///|
+test "ruby and visual effects persist with strict types and ranges" {
+  guard @ass.style(
+      "#112233",
+      "#FFEEDD",
+      58,
+      Ruby,
+      outline=10,
+      shadow=8,
+      fade=1000,
+      gradient="#ff3300",
+    )
+    is Some(settings) else {
+    fail("ruby style")
+  }
+  let s = { ..example_session(), settings, }
+  let raw = s.encode()
+  guard @workspace.decode(raw) is Ok((restored, _)) else { fail("load") }
+  assert_eq(restored.encode(), raw)
+  let style = restored.settings
+  assert_true(style.guide is Ruby)
+  assert_eq(
+    (style.outline, style.shadow, style.fade, style.gradient),
+    (10, 8, 1000, "#FF3300"),
+  )
+  for
+    (old, new, reason) in [
+      ("\"outline\":10", "\"outline\":11", "style"),
+      ("\"outline\":10", "\"outline\":null", "format"),
+      ("\"shadow\":8", "\"shadow\":-1", "style"),
+      ("\"shadow\":8", "\"shadow\":false", "format"),
+      ("\"fade\":1000", "\"fade\":1001", "style"),
+      ("\"fade\":1000", "\"fade\":\"300\"", "format"),
+      ("#FF3300", "invalid", "style"),
+      ("\"#FF3300\"", "null", "format"),
+    ] {
+    let edited = raw.replace_all(old~, new~)
+    assert_true(@workspace.decode_mix(edited) is Err(code) && code == reason)
+  }
+}
+
+///|
+test "independent track contents and selected hidden track survive project roundtrip" {
+  let first = example_session()
+  guard @moonkara.from_lrc("[00:03]明日へ") is Ok(song) else {
+    fail("second lyrics")
+  }
+  let second = {
+    ..first,
+    name: "ハモリ",
+    song,
+    unit: 0,
+    plain: "明日へ",
+    readings: "明日\tあした",
+    settings: @ass.defaults(guide=Ruby),
+  }
+  let mix : @workspace.Mix = {
+    tracks: [
+      { session: first, visible: true, role: "main", },
+      { session: second, visible: false, role: "harmony", },
+      { session: first, visible: false, role: "translation", },
+      { session: second, visible: true, role: "duet", },
+    ],
+    active: 1,
+  }
+  let raw = mix.encode()
+  assert_true(raw.contains("\"version\":2"))
+  guard @workspace.decode_mix("\u{FEFF}" + raw) is Ok(copy) else { fail("mix") }
+  assert_eq(copy.encode(), raw)
+  assert_eq(copy.active, 1)
+  assert_eq(copy.tracks[1].role, "harmony")
+  assert_false(copy.tracks[1].visible)
+  assert_eq(copy.tracks[0].session.encode(), first.encode())
+  assert_eq(copy.tracks[1].session.encode(), second.encode())
+  guard @workspace.decode(raw) is Ok((selected, words)) else {
+    fail("selected")
+  }
+  assert_eq(selected.encode(), second.encode())
+  assert_eq(words.get("明日"), Some("あした"))
+  let solo : @workspace.Mix = { tracks: [mix.tracks[3]], active: 0, }
+  assert_true(
+    @workspace.decode_mix(solo.encode()) is Ok(saved) &&
+    saved.tracks[0].role == "duet",
+  )
+}
+
+///|
+test "reject damaged mixes atomically including hidden tracks and selection metadata" {
+  let session = example_session()
+  let a : @workspace.Track = { session, visible: true, role: "main", }
+  let b : @workspace.Track = { session, visible: false, role: "duet", }
+  let valid : @workspace.Mix = { tracks: [a, b], active: 0, }
+  let malformed : Array[(@workspace.Mix, String)] = [
+    ({ tracks: [], active: 0, }, "tracks"),
+    ({ tracks: [a, b, b, b, b], active: 0, }, "tracks"),
+    ({ tracks: [b, b], active: 0, }, "tracks"),
+    ({ ..valid, active: 2, }, "position"),
+    ({ ..valid, active: -1, }, "position"),
+    ({ tracks: [a, { ..b, role: "other", }], active: 0, }, "tracks"),
+    (
+      { tracks: [a, { ..b, session: { ..session, unit: 9, }, }], active: 0, },
+      "position",
+    ),
+    (
+      {
+        tracks: [a, { ..b, session: { ..session, readings: "星", }, }],
+        active: 0,
+      },
+      "readings",
+    ),
+  ]
+  for (mix, reason) in malformed {
+    let raw = mix.encode()
+    assert_true(@workspace.decode_mix(raw) is Err(code) && code == reason)
+    assert_true(@workspace.decode(raw) is Err(code) && code == reason)
+  }
+  let raw = valid.encode()
+  for
+    (old, new) in [
+      ("\"version\":2", "\"version\":1"),
+      ("\"version\":1", "\"version\":2"),
+      ("\"visible\":false", "\"visible\":null"),
+      ("\"active\":0", "\"active\":true"),
+      ("\"active\":0", "\"active\":1,\"active\":0"),
+      ("\"role\":\"duet\"", "\"role\":\"duet\",\"role\":\"main\""),
+      ("\"session\":{", "\"session\":{\"tracks\":[],"),
+    ] {
+    let edited = raw.replace_all(old~, new~)
+    assert_true(@workspace.decode_mix(edited) is Err(_))
+  }
+}

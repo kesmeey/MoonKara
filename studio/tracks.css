@@ -1,0 +1,60 @@
+#trackBar{display:flex;gap:7px;padding:0 15px 12px}
+#trackBar button,#trackBar select{height:32px;font-size:13px;padding:0 10px}
+#trackSelect{flex:1;background:#151522;color:#d8cdf7;border-color:#51476e}
+#trackSelect:disabled{opacity:1;cursor:default}
+#trackBar #findOpen{padding:0;width:34px;color:#ded2f7}
+#trackPanel,#findPanel{width:min(94vw,604px);max-height:92dvh;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
+#trackPanel p,#findPanel p{font-size:13px;color:#c3c2d7;line-height:1.7;margin:10px 0}
+#trackPanel h3{font-weight:600;font-size:14px;margin:17px 0 9px}
+#trackList{display:grid;gap:5px}
+.trackRow{display:flex;align-items:center;background:#151522;padding:4px;border-radius:10px;gap:4px}
+.trackPick{display:grid;flex:1;justify-content:stretch;justify-items:start;text-align:left;gap:1px;height:auto;padding:6px 10px;background:transparent;border-color:transparent}
+.trackPick strong,.trackPick small{font-weight:500;white-space:nowrap;text-overflow:ellipsis;max-width:100%;overflow:hidden}
+.trackPick[aria-current=true]{background:#372f50;border-color:#866ab5}
+.trackPick[aria-current=true] small{color:#c7b6f5}
+button.danger{color:#ffaeb0}
+.trackForm{display:grid;gap:10px;grid-template-columns:2fr 3fr}
+.trackForm input{width:100%;height:36px;background:#11111c;border:1px solid #424254;border-radius:8px;padding:4px 10px}
+#newText{height:98px;min-height:70px;font-size:14px;line-height:1.65;font-family:inherit;margin:9px 0 1px;padding:8px 12px}
+.trackButtons{margin-top:13px;justify-content:flex-end;gap:8px}
+#trackRead{margin-right:auto}
+#trackError,#trackPanel #trackWarning{color:#ffca94;font-size:13px;margin-top:6px;white-space:pre-line}
+#findPanel .trackForm{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
+#findPanel .trackForm label{display:grid;gap:5px}
+.findOptions{padding:12px 0}
+.findOptions input,#gradientOn{accent-color:var(--soft);margin:0;width:16px;height:16px}
+#findChanges{max-height:38dvh;overflow:auto;display:grid;gap:6px;scrollbar-width:thin}
+#findChanges>div{padding:9px 12px;border-radius:9px;background:#141421;display:grid;gap:3px;white-space:pre-wrap}
+#findChanges del{color:#efb6b9;text-decoration:none}
+#findChanges ins{color:#9ce6d0;text-decoration:none}
+#findChanges del::before{content:"− ";color:#ed9697}
+#findChanges ins::before{content:"+ ";color:#78ecaf}
+#effectsBox{font-size:13px;margin:8px 0 14px;color:#d9d0f2}
+#effectsLabel{cursor:pointer}
+#effectsBox input[type=number]{width:100%}
+#effectsBox .gradientField{display:grid;gap:6px}
+#effectsBox .gradientField label{display:flex;align-items:center}
+#effectsBox #prefsGradient{width:100%;height:33px}
+#prefsGradient:disabled{opacity:.4}
+.extraCaption{position:absolute;left:4.16667%;right:4.16667%;bottom:6.66667%;max-height:86.66666%;overflow:hidden;text-align:center;line-height:1.38;font-weight:750;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--base);font-size:calc(clamp(20px,4.75cqw,52px)*var(--scale));pointer-events:none}
+.extraCaption .guide{display:block;font-size:.53em;font-weight:600;letter-spacing:.03em;line-height:1.6}
+.extraCaption .readingPair{text-align:inherit}
+.extraCaption .sweep{color:transparent;background:linear-gradient(90deg,var(--accent) var(--fill),var(--base) var(--fill));background-clip:text;-webkit-background-clip:text}
+.extraCaption:is([data-anchor="7"],[data-anchor="8"],[data-anchor="9"]){bottom:auto;top:6.66667%}
+.extraCaption:is([data-anchor="4"],[data-anchor="5"],[data-anchor="6"]){bottom:auto;top:50%;transform:translateY(-50%)}
+.extraCaption:is([data-anchor="1"],[data-anchor="4"],[data-anchor="7"]){text-align:left}
+.extraCaption:is([data-anchor="3"],[data-anchor="6"],[data-anchor="9"]){text-align:right}
+#scene[data-original=true] .extraCaption{font-size:calc(6.66667cqh * var(--scale));line-height:1.2}
+#picture :is(#captions,.extraCaption),#scene[data-original=true] #captions,#prefsSample>span{--ink:#0b081b;--b:calc(var(--border)*.68);--n:calc(-1*var(--b));filter:drop-shadow(var(--n) 0 0 var(--ink)) drop-shadow(var(--b) 0 0 var(--ink)) drop-shadow(0 var(--n) 0 var(--ink)) drop-shadow(0 var(--b) 0 var(--ink)) drop-shadow(var(--cast) var(--cast) var(--cast) #08051dce)}
+ruby{ruby-position:over;ruby-align:center;line-height:1.5}
+ruby.under{ruby-position:under}
+rt{font-size:.50em;font-weight:600;line-height:1.15;color:var(--base)}
+@media(max-width:555px){
+  #trackPanel,#findPanel{padding:12px}
+  #trackBar{padding:0 11px 10px}
+  .extraCaption{font-size:calc(5.5cqw*var(--scale))}
+  .trackPick{padding:5px 7px;font-size:13px}
+  .trackButtons{gap:5px}
+  .trackButtons button{font-size:12px;padding:0 8px}
+  #trackList button.sub{padding:0 4px;font-size:12px}
+}

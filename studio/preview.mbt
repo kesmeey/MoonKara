@@ -123,6 +123,10 @@ fn Studio::wire_preview(self : Studio) -> Unit {
         effect=s.effect,
         placement=s.placement,
         anchor=n,
+        outline=s.outline,
+        shadow=s.shadow,
+        fade=s.fade,
+        gradient=s.gradient,
       )
       is Some(settings) else {
       return

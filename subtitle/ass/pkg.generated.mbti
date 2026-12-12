@@ -2,10 +2,13 @@
 package "kesmeey/moonkara/subtitle/ass"
 
 import {
+  "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/timeline",
 }
 
 // Values
+pub fn accent_at(Style, Int32, Int32) -> String
+
 pub fn defaults(guide? : Guide, effect? : Effect, placement? : Placement) -> Style
 
 pub fn preset(Preset) -> Style
@@ -14,7 +17,13 @@ pub fn pronunciation(String, Guide, Map[String, String]) -> String
 
 pub fn render(Array[@timeline.Cue], settings? : Style, dictionary? : Map[String, String]) -> String
 
-pub fn style(String, String, Int32, Guide, effect? : Effect, placement? : Placement, anchor? : Int32) -> Style?
+pub fn render_tracks(Array[Track]) -> String
+
+pub fn ruby(String, Map[String, String]) -> Array[@reading.Segment]
+
+pub fn ruby_fits(String, Array[@reading.Segment], Int32) -> Bool
+
+pub fn style(String, String, Int32, Guide, effect? : Effect, placement? : Placement, anchor? : Int32, outline? : Int32, shadow? : Int32, fade? : Int32, gradient? : String) -> Style?
 
 // Errors
 
@@ -30,6 +39,7 @@ pub(all) enum Guide {
   Hiragana
   Katakana
   Romaji
+  Ruby
 }
 
 pub(all) enum Placement {
@@ -51,6 +61,16 @@ pub struct Style {
   effect : Effect
   placement : Placement
   anchor : Int32
+  outline : Int32
+  shadow : Int32
+  fade : Int32
+  gradient : String
+}
+
+pub(all) struct Track {
+  cues : Array[@timeline.Cue]
+  settings : Style
+  dictionary : Map[String, String]
 }
 
 // Type aliases

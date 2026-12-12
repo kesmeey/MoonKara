@@ -1,0 +1,41 @@
+<dialog id="trackPanel" aria-labelledby="trackHeading">
+  <div class="flex"><h2 id="trackHeading"></h2><button id="trackClose" class="icon">×</button></div>
+  <p id="trackHint"></p>
+  <div id="trackList"></div>
+  <p id="trackWarning" role="status" hidden></p>
+  <h3 id="trackNew"></h3>
+  <div class="trackForm">
+    <select id="newRole">
+      <option value="translation" id="roleTranslation"></option>
+      <option value="harmony" id="roleHarmony"></option>
+      <option value="duet" id="roleDuet"></option>
+      <option value="main" id="roleMain"></option>
+    </select>
+    <input type="text" maxlength="80" id="newName" autocomplete="off">
+  </div>
+  <textarea id="newText" lang="ja" spellcheck="false" maxlength="262144"></textarea>
+  <small id="trackHelp"></small>
+  <div id="trackError" role="alert"></div>
+  <div class="inline trackButtons">
+    <input type="file" id="trackFile" accept=".lrc,.txt,text/plain" hidden>
+    <button id="trackRead"></button>
+    <button id="trackCopy"></button>
+    <button id="trackAdd" class="primary"></button>
+  </div>
+</dialog>
+<dialog id="findPanel" aria-labelledby="findTitle">
+  <div class="flex"><h2 id="findTitle"></h2><button id="findClose" class="icon">×</button></div>
+  <div class="trackForm">
+    <label><span id="findLabel"></span><input id="query" maxlength="256" type="text" autocomplete="off"></label>
+    <label><span id="replacementLabel"></span><input id="replacement" maxlength="256" type="text" autocomplete="off"></label>
+  </div>
+  <div class="flex findOptions">
+    <label><input type="checkbox" id="lineOnly"><span id="lineOnlyLabel"></span></label>
+    <small id="findStats" role="status"></small>
+  </div>
+  <div id="findChanges"></div>
+  <p id="findHelp"></p>
+  <div class="inline trackButtons">
+    <button id="findApply" class="primary"></button>
+  </div>
+</dialog>
