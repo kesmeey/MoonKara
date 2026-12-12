@@ -31,11 +31,16 @@ pub fn Locale::help(self : Locale) -> String {
     "Choose a new output path. Existing files are never overwritten.",
   )
   let align = self.pick(
-    "align 根据 16 位 PCM WAV 的音量变化生成逐字时间草稿，保留已有逐字时间。",
-    "align は 16 ビット PCM WAV の音量からタイミングを推定し、既存のタイミングを維持します。",
-    "align drafts timing from 16-bit PCM WAV levels and preserves existing word times.",
+    "align 接受 LRC 或纯文本，根据 16 位 PCM WAV 的音量变化估算时间，保留已有逐字时间。",
+    "align は LRC やテキストを読み、16 ビット PCM WAV の音量から時間を推定します。既存の時刻は維持します。",
+    "align accepts LRC or plain text and drafts timing from 16-bit PCM WAV levels, preserving existing word times.",
   )
-  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] align INPUT.lrc AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] guide INPUT.lrc OUTPUT.ass hira|kata|romaji [DICT.tsv]\n  moonkara [--lang zh|ja|en] burn INPUT_VIDEO_OR_WAV SUBTITLES.ass OUTPUT.mp4\n\n\{align}\n\{note}\n"
+  let extract = self.pick(
+    "extract 用 FFmpeg 将第一个音轨转为 44.1 kHz 双声道 16 位 PCM WAV。",
+    "extract は FFmpeg で最初の音声トラックを 44.1 kHz ステレオ 16 ビット PCM WAV に変換します。",
+    "extract uses FFmpeg to convert the first audio track to a 44.1 kHz stereo 16-bit PCM WAV.",
+  )
+  "MoonKara · \{about}\n\n  moonkara [--lang zh|ja|en] check INPUT.lrc\n  moonkara [--lang zh|ja|en] convert INPUT.lrc OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] extract INPUT_AUDIO_OR_VIDEO OUTPUT.wav\n  moonkara [--lang zh|ja|en] align INPUT.lrc|INPUT.txt AUDIO.wav OUTPUT.ass|OUTPUT.lrc\n  moonkara [--lang zh|ja|en] guide INPUT.lrc OUTPUT.ass hira|kata|romaji [DICT.tsv]\n  moonkara [--lang zh|ja|en] burn INPUT_VIDEO_OR_WAV SUBTITLES.ass OUTPUT.mp4\n\n\{extract}\n\{align}\n\{note}\n"
 }
 
 ///|
@@ -119,5 +124,50 @@ pub fn Locale::diagnostic(
     InvalidStart(ms) =>
       self.pick("无效起点", "開始時刻が無効です", "Invalid start") +
       " \{ms} ms"
+  }
+}
+
+///|
+pub fn Locale::plain_error(self : Locale, err : @moonkara.PlainError) -> String {
+  let l = self
+  match err {
+    NoLyrics =>
+      l.pick(
+        "请先输入歌词。", "歌詞を入力してください。", "Enter lyrics first.",
+      )
+    TimeTag(n) =>
+      l.pick(
+        "第 \{n} 行含时间标签，请用逐行 LRC 模式。",
+        "\{n} 行目に時刻があります。行単位の LRC を使用してください。",
+        "Line \{n} contains tags. Use line-timed LRC.",
+      )
+    Unreadable(n) =>
+      l.pick(
+        "第 \{n} 行缺少可用读音。请在“样式”中补充读音，或改用音量估算。",
+        "\{n} 行目の読みが不明です。「書式」で読みを追加するか、音量で推定してください。",
+        "Missing reading on line \{n}. Add it in Style or draft from levels.",
+      )
+    Insufficient(0) =>
+      l.pick(
+        "有效声音不足。请检查音频长度、歌词顺序和演唱段落。",
+        "音声が不十分です。音源の長さと歌詞の順序を確認してください。",
+        "Insufficient audio. Check the duration and lyric order.",
+      )
+    Insufficient(n) =>
+      l.pick(
+        "第 \{n} 行与音频匹配不足。请检查读音和重复段落。原歌词已保留。",
+        "\{n} 行目が音声と一致しません。読みと繰り返しを確認してください。変更はありません。",
+        "Weak match on line \{n}. Check readings and repeats. Lyrics unchanged.",
+      )
+    TooLarge =>
+      l.pick(
+        "歌词或音频过长，请分段对齐。", "歌詞または音源を分割してください。",
+        "Split the lyrics and audio into shorter sections.",
+      )
+    InvalidFrames =>
+      l.pick(
+        "模型输出不完整，原歌词已保留。", "モデルの出力が不完全です。変更はありません。",
+        "Incomplete model output. Lyrics unchanged.",
+      )
   }
 }

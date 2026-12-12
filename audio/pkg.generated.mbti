@@ -1,10 +1,18 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "kesmeey/moonkara/audio"
 
+import {
+  "moonbitlang/core/buffer",
+}
+
 // Values
 pub fn decode_wav(Bytes) -> Result[Envelope, String]
 
+pub fn encode_wav(FixedArray[Float], Int32, right? : FixedArray[Float]) -> Result[Bytes, String]
+
 pub fn estimate(Envelope, Int32, Int32, Int32) -> Array[Int32]?
+
+pub fn new_pcm_buffer(Int32, Int32, Int32) -> @buffer.Buffer?
 
 pub fn parse_wave(Bytes) -> Result[Wave, String]
 

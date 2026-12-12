@@ -24,21 +24,12 @@ priv struct Internal {
 
 ///|
 fn output(wave : @audio.Wave) -> @buffer.Buffer {
-  let n = wave.pcm.length()
-  let b = @buffer.Buffer(capacity=n + 44)
-  b.write_bytesview(b"RIFF")
-  b.write_int_le(n + 36)
-  b.write_bytesview(b"WAVEfmt ")
-  b.write_int_le(16)
-  b.write_uint16_le(1)
-  b.write_uint16_le((wave.stride / 2).to_uint16())
-  b.write_int_le(wave.rate)
-  b.write_int_le(wave.rate * wave.stride)
-  b.write_uint16_le(wave.stride.to_uint16())
-  b.write_uint16_le(16)
-  b.write_bytesview(b"data")
-  b.write_int_le(n)
-  b
+  // prepare() has checked these dimensions and the byte budget.
+  @audio.new_pcm_buffer(
+    wave.pcm.length() / wave.stride,
+    wave.stride / 2,
+    wave.rate,
+  ).unwrap()
 }
 
 ///|

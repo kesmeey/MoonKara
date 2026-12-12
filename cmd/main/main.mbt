@@ -5,8 +5,12 @@ async fn stop(message : String, code : Int32) -> Unit {
 }
 
 ///|
-fn draft_report(locale : @ui.Locale, draft : @moonkara.Draft) -> String {
-  let { estimated, kept, skipped, .. } = draft
+fn draft_report(
+  locale : @ui.Locale,
+  estimated : Int32,
+  kept : Int32,
+  skipped : Int32,
+) -> String {
   locale.pick(
     "已估算 \{estimated} 行，保留已有逐字时间 \{kept} 行，跳过 \{skipped} 行。\n草稿依据音量变化生成，请试听校对。\n",
     "推定 \{estimated} 行、既存のタイミングを維持 \{kept} 行、スキップ \{skipped} 行。\n音量の変化から推定した下書きです。再生して確認してください。\n",
@@ -34,12 +38,47 @@ async fn run(
       return
     }
   }
-  let project = match @moonkara.from_lrc(text) {
+  let audio = if audio_path is Some(wav) {
+    let data = @fs.read_binary(wav) catch {
+      err => {
+        let hint = locale.pick(
+          "读取失败", "読み込み失敗", "Read failed",
+        )
+        stop("\{hint} · \{wav}\n\{err}", 1)
+        return
+      }
+    }
+    match @audio.decode_wav(data) {
+      Err(code) => {
+        stop(locale.reason(code) + " · " + wav, 1)
+        return
+      }
+      Ok(audio) => Some(audio)
+    }
+  } else {
+    None
+  }
+  let (project, report) = match @moonkara.from_lrc(text) {
+    Err(_) if audio is Some(wave) && @moonkara.looks_untimed(text) =>
+      match @moonkara.draft_plain(text, wave) {
+        Ok(song) => (song, draft_report(locale, song.cues.length(), 0, 0))
+        Err(reason) => {
+          stop(locale.plain_error(reason), 1)
+          return
+        }
+      }
     Err(error) => {
       stop(locale.diagnostic(error), 1)
       return
     }
-    Ok(project) => project
+    Ok(project) if audio is Some(wave) => {
+      let draft = project.draft(wave)
+      (
+        draft.project,
+        draft_report(locale, draft.estimated, draft.kept, draft.skipped),
+      )
+    }
+    Ok(project) => (project, "")
   }
   guard output is Some(dest) else {
     let n = project.cues.length()
@@ -65,34 +104,12 @@ async fn run(
     )
     return
   }
-  let (song, report) = if audio_path is Some(wav) {
-    let data = @fs.read_binary(wav) catch {
-      err => {
-        let hint = locale.pick(
-          "读取失败", "読み込み失敗", "Read failed",
-        )
-        stop("\{hint} · \{wav}\n\{err}", 1)
-        return
-      }
-    }
-    let audio = match @audio.decode_wav(data) {
-      Err(code) => {
-        stop(locale.reason(code) + " · " + wav, 1)
-        return
-      }
-      Ok(audio) => audio
-    }
-    let draft = project.draft(audio)
-    (draft.project, draft_report(locale, draft))
-  } else {
-    (project, "")
-  }
   let result = if name.has_suffix(".lrc") {
-    song.to_lrc()
+    project.to_lrc()
   } else if annotation is Some((guide, dictionary)) {
-    @ass.render(song.cues, settings=@ass.defaults(guide~), dictionary~)
+    @ass.render(project.cues, settings=@ass.defaults(guide~), dictionary~)
   } else {
-    song.to_ass()
+    project.to_ass()
   }
   @fs.write_text(dest, result, create_mode=CreateNew) catch {
     err => {
@@ -125,7 +142,9 @@ async fn main {
   match rest {
     [] | ["-h"] | ["--help"] => @stdio.stdout.text.write(locale.help())
     ["check", path] => run(locale, path, None)
-    ["burn", media, subtitles, output] => burn(locale, media, subtitles, output)
+    ["burn", media, subtitles, output] =>
+      export_media(locale, media, Burn(subtitles), output)
+    ["extract", media, output] => export_media(locale, media, Extract, output)
     ["guide", path, output, mode, .. extra] if extra.length() <= 1 => {
       let guide = match mode {
         "hira" => @ass.Hiragana
