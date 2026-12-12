@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "windows": {
+    "options": {
+      "env": {
+        "PATH": "${workspaceFolder}\\.tools\\moonbit\\bin;${env:PATH}"
+      }
+    }
+  },
+  "tasks": [
+    {
+      "label": "MoonKara · 构建",
+      "type": "shell",
+      "command": "moon build --release --target native",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "MoonKara · 测试",
+      "type": "shell",
+      "command": "moon test",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "MoonKara · 检查日语示例",
+      "type": "shell",
+      "command": "moon run cmd/main -- --lang ja check examples/hoshi.lrc",
+      "problemMatcher": []
+    }
+  ]
+}

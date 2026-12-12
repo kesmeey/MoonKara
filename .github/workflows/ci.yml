@@ -1,0 +1,52 @@
+name: MoonKara
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the MoonBit toolchain
+        shell: bash
+        run: |
+          set -eo pipefail
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check the library and run tests
+        shell: bash
+        run: |
+          set -eu
+          moon version --all
+          moon fmt --check
+          for target in native wasm-gc js; do
+            moon check --target "$target" --deny-warn
+            moon test --target "$target"
+          done
+      - name: Exercise the native CLI
+        shell: bash
+        run: |
+          set -eu
+          run_cli() {
+            moon run --release --target native cmd/main -- "$@"
+          }
+          for lang in zh ja en; do
+            run_cli --lang "$lang" check examples/hoshi.lrc
+          done
+          run_cli convert examples/hoshi.lrc _build/hoshi.ass
+          test "$(grep -c '^Dialogue:' _build/hoshi.ass)" = 4
+          grep -Fq 'あの坂をのぼろう' _build/hoshi.ass
+          cp _build/hoshi.ass _build/original.ass
+          if run_cli convert examples/hoshi.lrc _build/hoshi.ass; then
+            exit 1
+          fi
+          cmp _build/hoshi.ass _build/original.ass

@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/subtitle/ass"
+
+import {
+  "kesmeey/moonkara/timeline",
+}
+
+// Values
+pub fn render(Array[@timeline.Cue]) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

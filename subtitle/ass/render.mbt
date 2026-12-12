@@ -1,0 +1,73 @@
+///|
+let header : String =
+  #|[Script Info]
+  #|ScriptType: v4.00+
+  #|PlayResX: 1920
+  #|PlayResY: 1080
+  #|ScaledBorderAndShadow: yes
+  #|WrapStyle: 0
+  #|
+  #|[V4+ Styles]
+  #|Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+  #|Style: Default,Noto Sans CJK JP,72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,4,1,2,80,80,72,1
+  #|
+  #|[Events]
+  #|Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+
+///|
+fn two(n : Int32) -> String {
+  if n < 10 {
+    "0\{n}"
+  } else {
+    n.to_string()
+  }
+}
+
+///|
+fn stamp(cs : Int32) -> String {
+  let hours = cs / 360000
+  let minutes = two(cs / 6000 % 60)
+  let seconds = two(cs / 100 % 60)
+  "\{hours}:\{minutes}:\{seconds}.\{two(cs % 100)}"
+}
+
+///|
+fn centiseconds(ms : Int32) -> Int32 {
+  // Round each absolute boundary once, without overflowing at Int32::max_value.
+  ms / 10 + (if ms % 10 >= 5 { 1 } else { 0 })
+}
+
+///|
+fn write_text(out : StringBuilder, text : String) -> Unit {
+  for ch in text.replace_all(old="\r\n", new="\n").iter() {
+    match ch {
+      '\r' | '\n' => out.write_string("\\N")
+      '{' => out.write_char('｛')
+      '}' => out.write_char('｝')
+      '\\' => out.write_char('＼')
+      '\u0000' => out.write_char('\uFFFD')
+      _ => out.write_char(ch)
+    }
+  }
+}
+
+///|
+/// Render timed lines as ASS v4+ without guessing syllable timings.
+/// Boundaries round to the nearest centisecond, with a one-centisecond minimum.
+/// Literal braces and backslashes become fullwidth characters to keep lyrics
+/// separate from ASS commands. Font substitution is up to the subtitle player.
+pub fn render(cues : Array[@timeline.Cue]) -> String {
+  let out = StringBuilder()
+  out.write_string(header)
+  out.write_char('\n')
+  for cue in cues {
+    let start = centiseconds(cue.start_ms)
+    let end = centiseconds(cue.end_ms).max(start + 1)
+    out.write_string(
+      "Dialogue: 0,\{stamp(start)},\{stamp(end)},Default,,0,0,0,,",
+    )
+    write_text(out, cue.text)
+    out.write_char('\n')
+  }
+  out.to_string()
+}

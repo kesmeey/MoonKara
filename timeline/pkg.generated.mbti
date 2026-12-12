@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/timeline"
+
+// Values
+pub fn schedule(Array[Line]) -> Result[Array[Cue], Int32]
+
+// Errors
+
+// Types and methods
+pub(all) struct Cue {
+  start_ms : Int32
+  end_ms : Int32
+  text : String
+}
+
+pub(all) struct Line {
+  start_ms : Int32
+  text : String
+}
+
+// Type aliases
+
+// Traits

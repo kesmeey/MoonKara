@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara"
+
+import {
+  "kesmeey/moonkara/lyrics/lrc",
+  "kesmeey/moonkara/timeline",
+}
+
+// Values
+pub fn from_lrc(String) -> Result[Project, ImportError]
+
+// Errors
+
+// Types and methods
+pub(all) enum ImportError {
+  InvalidLines(Array[@lrc.Issue])
+  EmptyLyrics
+  InvalidStart(Int32)
+}
+
+pub struct Project {
+  cues : Array[@timeline.Cue]
+}
+pub fn Project::to_ass(Self) -> String
+
+// Type aliases
+
+// Traits

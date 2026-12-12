@@ -1,0 +1,18 @@
+{
+  "files.exclude": {
+    ".tools": true,
+    "_build": true,
+    ".mooncakes": true
+  },
+  "files.watcherExclude": {
+    "**/.tools/**": true,
+    "**/_build/**": true
+  },
+  "terminal.integrated.env.windows": {
+    "PATH": "${workspaceFolder}\\.tools\\moonbit\\bin;${env:PATH}"
+  },
+  "[moonbit]": {
+    "editor.tabSize": 2,
+    "editor.formatOnSave": true
+  }
+}

@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/lyrics/lrc"
+
+import {
+  "kesmeey/moonkara/timeline",
+}
+
+// Values
+pub fn parse(String) -> Document
+
+// Errors
+
+// Types and methods
+pub(all) struct Document {
+  lines : Array[@timeline.Line]
+  issues : Array[Issue]
+}
+
+pub(all) struct Issue {
+  line : Int32
+  message : String
+}
+
+// Type aliases
+
+// Traits

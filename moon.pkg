@@ -1,0 +1,9 @@
+import {
+  "kesmeey/moonkara/lyrics/lrc",
+  "kesmeey/moonkara/timeline",
+  "kesmeey/moonkara/subtitle/ass",
+}
+
+import {
+  "moonbitlang/core/encoding/utf8",
+} for "test"
