@@ -1,12 +1,13 @@
 // Isolated runtime adapter. PCM preparation, label mapping, CTC and edits are MoonBit.
-let session, ort;
+let session, ort, singing;
 self.onmessage = async ({ data }) => {
   try {
     if (data.model) {
       const model = new Uint8Array(await data.model.arrayBuffer());
       const digest = await crypto.subtle.digest("SHA-256", model);
       const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,"0")).join("");
-      if (hash !== "a1f2bab0730eb63eaedcc24f79d23d976a64fdecf86b8cf0ccc5b10bf14126ee") {
+      singing = hash === "1bc01b3c557af45da902b2e064370aa1d668f1909c3cb35b12fa13bbe49fd32a";
+      if (!singing && hash !== "a1f2bab0730eb63eaedcc24f79d23d976a64fdecf86b8cf0ccc5b10bf14126ee") {
         self.postMessage({ error: "model_hash" });
         return;
       }
@@ -21,12 +22,12 @@ self.onmessage = async ({ data }) => {
           executionProviders: ["wasm"], graphOptimizationLevel: "all",
         });
       } finally { URL.revokeObjectURL(loader); URL.revokeObjectURL(wasm); }
-      self.postMessage({ ready: true });
+      self.postMessage({ ready: true, singing });
       return;
     }
     const samples = new ort.Tensor("float32", data.audio, [1, data.audio.length]);
     const { logits } = await session.run({ samples });
-    if (logits.dims.length !== 3 || logits.dims[0] !== 1 || logits.dims[2] !== 85) {
+    if (logits.dims.length !== 3 || logits.dims[0] !== 1 || logits.dims[2] !== (singing ? 32 : 85)) {
       throw Error("Unexpected logits shape");
     }
     const output = logits.data.slice();

@@ -42,7 +42,10 @@
       <input id="wav" type="file" accept=".wav,audio/wav" hidden>
       <button id="draft" disabled></button>
     </div>
-    <button id="acoustic"><svg><use href="#sound"/></svg><span id="acousticText"></span></button>
+    <div class="audioTools">
+      <button id="stems"><svg><use href="#sound"/></svg><span id="stemsText"></span></button>
+      <button id="acoustic"><span id="acousticText"></span></button>
+    </div>
   </section>
   <section class="card player">
     <div class="scene">
@@ -65,6 +68,7 @@
       <div class="inline"><h2 id="editorTitle"></h2><small id="position"></small></div>
       <button id="undo" class="sub"><svg><use href="#undo-icon"/></svg><span id="undoText"></span></button>
     </div>
+    <!--TIMELINE-->
     <div id="units"></div>
     <div class="controls">
       <div class="inline" id="times">
@@ -82,12 +86,13 @@
   <footer><span id="hint"></span><span id="local"></span></footer>
 </main>
 <!--PREFERENCES-->
+<!--STEMS-->
 <dialog id="speech">
   <div class="flex"><h2 id="speechTitle"></h2><button class="icon" id="speechClose">×</button></div>
   <p id="speechGuide"></p>
   <div class="inline">
     <input id="modelFile" type="file" accept=".onnx" hidden>
-    <button id="model"></button><small>kaiwa-kana-ctc.onnx</small>
+    <button id="model"></button><small id="modelName"></small>
   </div>
   <p id="speechStatus" role="status"></p>
   <div class="inline">
@@ -103,10 +108,13 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <!--ORT_LICENSE-->
+<script id="reading-license" type="text/plain">/*LEX_LICENSE*/</script>
+<script id="reading-lexicon" type="text/plain">/*LEXICON*/</script>
 <script id="ort-runtime" type="text/plain">/*RUNTIME*/</script>
 <script id="ort-loader" type="text/plain">/*LOADER*/</script>
 <script id="ort-wasm" type="text/plain">/*WASM*/</script>
 <script id="ort-worker" type="text/plain">/*WORKER*/</script>
+<script id="stems-worker" type="text/plain">/*STEMS_WORKER*/</script>
 <script id="example" type="text/plain"><!--EXAMPLE--></script>
 <script>/*PROGRAM*/</script>
 </body>

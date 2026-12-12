@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub const MIN_DRAG_MS : Int32 = 40
+
 pub fn from_lrc(String) -> Result[Project, ImportError]
 
 // Errors
@@ -31,6 +33,9 @@ pub struct Project {
 }
 pub fn Project::align_kana(Self, Int32, Int32, FixedArray[Float], Map[String, String], singing? : Bool) -> Result[Self, String]
 pub fn Project::draft(Self, @audio.Envelope) -> Draft
+pub fn Project::drag_edge(Self, Int32, Int32, Int32) -> Self?
+pub fn Project::edge_range(Self, Int32, Int32) -> (Int32, Int32)?
+pub fn Project::mark_by_taps(Self, Int32, Array[Int32]) -> Self?
 pub fn Project::retime(Self, Int32, Int32, Int32, Int32) -> Self?
 pub fn Project::shift(Self, Int32) -> Self?
 pub fn Project::timed_count(Self) -> Int32

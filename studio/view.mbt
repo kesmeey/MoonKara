@@ -9,6 +9,7 @@ priv struct Snapshot {
 
 ///|
 priv struct Studio {
+  timing : TimingEditor
   mut settings : @ass.Style
   mut dictionary : Map[String, String]
   mut dictionary_text : String
@@ -19,6 +20,7 @@ priv struct Studio {
   mut wav : @audio.Envelope?
   mut raw_wav : Bytes?
   mut ready : Bool
+  mut singing : Bool
   mut busy : Bool
   mut wav_name : String
   mut duration : Int32
@@ -156,6 +158,8 @@ fn Studio::labels(self : Studio) -> Unit {
     )
     text("wavName", l.pick("载入 WAV", "WAV を開く", "Open WAV"))
   }
+  self.timeline_labels()
+  self.stems_labels()
 }
 
 ///|
@@ -168,6 +172,7 @@ fn Studio::display_times(self : Studio) -> Unit {
     set_value("start", cue.marks[i].start_ms.to_string())
     set_value("end", cue.unit_end(i).to_string())
   }
+  self.draw_timeline()
 }
 
 ///|
@@ -185,9 +190,9 @@ fn Studio::editor(self : Studio) -> Unit {
   let out = StringBuilder()
   if cue.marks.is_empty() {
     let plain = self.locale.pick(
-      "本行只有行首时间。可载入 WAV 估算，或在“编辑文本”中添加逐字标签。",
-      "この行は行頭時刻のみです。WAV で推定するか、歌詞を編集して時刻を追加してください。",
-      "This line has no word timing. Load a WAV to estimate it or add timestamps in Edit text.",
+      "按 T 逐个打点，也可载入 WAV 估算或在“编辑文本”中添加逐字标签。",
+      "T キーで時刻を打ち込むか、WAV から推定するか、歌詞を直接編集できます。",
+      "Press T to tap each beat, load a WAV to estimate timing, or add timestamps in Edit text.",
     )
     out.write_string("<span class=\"plain\">\{plain}</span>")
   } else {
@@ -266,6 +271,7 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
   markup("captions", active.join("<br>"))
   text("current", clock(t))
   progress(t, self.duration)
+  self.cursor()
 }
 
 ///|

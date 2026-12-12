@@ -16,6 +16,9 @@ fn Studio::tick(self : Studio, token : Int32, epoch : Double) -> Unit {
   } else {
     (now() - epoch).min(self.duration.to_double()).to_int()
   }
+  if self.repeat_line(ms) {
+    return
+  }
   self.position(ms, follow=true)
   if ms >= self.duration {
     self.pause()
@@ -26,6 +29,7 @@ fn Studio::tick(self : Studio, token : Int32, epoch : Double) -> Unit {
 
 ///|
 fn Studio::play(self : Studio) -> Unit {
+  self.prepare_loop()
   if self.view.ms >= self.duration {
     self.position(0, follow=true)
   }
@@ -189,6 +193,9 @@ fn Studio::wire(self : Studio) -> Unit {
     }
   })
   on("media", "ended", fn() {
+    if self.repeat_line(self.duration) {
+      return
+    }
     self.pause()
     self.position(self.duration, follow=false)
   })
@@ -293,10 +300,19 @@ fn Studio::wire(self : Studio) -> Unit {
     )
   })
   on("lrc", "click", fn() { save("MoonKara.lrc", self.view.song.to_lrc()) })
+  self.wire_timeline()
+  self.wire_stems()
 }
 
 ///|
+extern "js" fn lex_data() -> String =
+  #| () => document.getElementById("reading-lexicon").textContent
+
+///|
 fn main {
+  guard @reading.install_lexicon(lex_data()) is Ok(_) else {
+    abort("Invalid reading lexicon")
+  }
   guard @moonkara.from_lrc(example()) is Ok(song) else {
     abort("Invalid example")
   }
@@ -305,6 +321,7 @@ fn main {
   let ms = first.start_ms + (1500).min(first.end_ms - first.start_ms - 1)
   let unit = (first.marks.count_if(m => m.start_ms <= ms) - 1).max(0)
   let app : Studio = {
+    timing: timeline_state(),
     settings: @ass.defaults(),
     dictionary: {},
     dictionary_text: "",
@@ -315,6 +332,7 @@ fn main {
     wav: None,
     raw_wav: None,
     ready: false,
+    singing: false,
     busy: false,
     wav_name: "",
     duration: 1,

@@ -10,9 +10,8 @@ const chrome = process.env.CHROME_BIN || (process.platform === "win32"
   : "google-chrome");
 
 function exercise() {
-  // The optional WASM payload need not appear in Chrome's serialized DOM.
-  document.querySelectorAll('script[id^="ort-"]').forEach(tag => { tag.textContent = ""; });
   const get = id => document.getElementById(id);
+  const runtime = Boolean(get("ort-runtime").textContent);
   const click = id => get(id).click();
   const check = (cond, message) => { if (!cond) throw Error(message); };
   try {
@@ -32,8 +31,12 @@ function exercise() {
     click("prefsReset");
     click("prefsApply");
     click("acoustic");
-    check(get("speech").open && get("model").disabled && get("allLines").disabled, "lite editor");
+    check(get("speech").open && get("model").disabled === !runtime && get("allLines").disabled, "model availability");
+    check(get("speechGuide").textContent.includes("nextfire-ja.onnx"), "singing model");
     click("speechClose");
+    click("stems");
+    check(get("splitDialog").open && get("splitChoose").disabled, "separation requires WAV");
+    click("splitClose");
     click("anchor");
     check(get("lines").querySelector(".time").textContent === "00:02.500", "calibration");
     click("undo");
@@ -48,6 +51,37 @@ function exercise() {
     click("update");
     check(!get("raw").open && !document.querySelector("img"), "literal lyrics");
     check(get("captions").textContent === "星<img>光", "literal preview");
+    click("source");
+    get("input").value = "[00:00]きょう\n[00:02]あした";
+    click("update");
+    check(!get("tlPunch").hidden && get("tlWave").hidden, "silent timeline");
+    click("tlPunch");
+    check(get("tlPunch").textContent.includes("う") && !get("tlClear").hidden, "next onset");
+    get("seek").value = "800";
+    get("seek").dispatchEvent(new Event("input"));
+    get("seek").dispatchEvent(new KeyboardEvent("keydown", { code: "KeyT", bubbles: true }));
+    check(get("tlPunch").hidden && get("units").children.length === 2 &&
+      get("start").value === "0" && get("end").value === "800", "tap timing");
+    get("tlEdge1").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    check(get("start").value === "810" && document.activeElement === get("tlEdge1"), "nudge by 10 ms");
+    get("tlEdge1").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", shiftKey: true, bubbles: true }));
+    check(get("start").value === "809", "nudge by 1 ms");
+    click("undo");
+    click("undo");
+    check(get("end").value === "800", "undo nudges");
+    click("undo");
+    check(!get("tlPunch").hidden && get("tlClear").hidden &&
+      !get("units").querySelector(".piece") && get("captions").textContent === "きょう", "undo entire tap sequence");
+    if (get("reading-lexicon").textContent) {
+      check(get("reading-license").textContent.length > 0, "IPADIC notice");
+      click("source");
+      get("input").value = "[00:00]蜃気楼と眩しい恋人に出会った";
+      click("update");
+      click("preferences");
+      get("prefsGuide").value = "hiragana";
+      click("prefsApply");
+      check(get("captions").querySelector(".guide").textContent === "しんきろうとまぶしいこいびとにであった", "extended lexicon");
+    }
     for (const [lang, label] of [["ja", "歌詞トラック"], ["en", "Lyrics"], ["zh", "歌词轨道"]]) {
       get("language").value = lang;
       get("language").dispatchEvent(new Event("change"));
@@ -56,6 +90,9 @@ function exercise() {
     document.body.setAttribute("data-result", "passed");
   } catch (error) {
     document.body.setAttribute("data-result", "failed " + error.message);
+  } finally {
+    // Drop the large WASM and dictionary payloads before serializing the DOM.
+    document.querySelectorAll('script[type="text/plain"]').forEach(tag => { tag.textContent = ""; });
   }
 }
 

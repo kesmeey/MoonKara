@@ -1,0 +1,20 @@
+<div class="tlPanel">
+  <div class="tlBar">
+    <small id="tlHelp"></small>
+    <div class="tlTools">
+      <output class="timer" id="tlValue"></output>
+      <button id="tlPunch" hidden></button>
+      <button id="tlClear" hidden></button>
+      <button id="loopLine" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M20 11V8a3 3 0 0 0-3-3H5m3-3L5 5l3 3M4 13v3a3 3 0 0 0 3 3h12m-3 3 3-3-3-3"/></svg>
+        <span id="tlLoopLabel"></span>
+      </button>
+    </div>
+  </div>
+  <div id="tlTrack" role="group" aria-describedby="tlHelp">
+    <div id="tlScale" aria-hidden="true"></div>
+    <canvas id="tlWave" hidden aria-hidden="true"></canvas>
+    <div id="tlBlocks"></div>
+    <div id="tlCursor" aria-hidden="true"></div>
+  </div>
+</div>

@@ -19,7 +19,10 @@ extern "js" fn close_engine() -> Unit =
   #| }
 
 ///|
-extern "js" fn launch(loading : () -> Unit, done : (String) -> Unit) -> Unit =
+extern "js" fn launch(
+  loading : () -> Unit,
+  done : (String, Bool) -> Unit,
+) -> Unit =
   #| (loading, done) => {
   #|   const panel = document.getElementById("speech");
   #|   const input = document.getElementById("modelFile");
@@ -27,7 +30,7 @@ extern "js" fn launch(loading : () -> Unit, done : (String) -> Unit) -> Unit =
   #|   input.onchange = () => {
   #|     const model = input.files[0];
   #|     if (!model || !panel.open) return;
-  #|     if (model.size !== 356148324) { done("model_hash"); return; }
+  #|     if (![356148324,355292182].includes(model.size)) { done("model_hash",false); return; }
   #|     loading();
   #|     try {
   #|       const payload = id => document.getElementById(id).textContent;
@@ -35,10 +38,10 @@ extern "js" fn launch(loading : () -> Unit, done : (String) -> Unit) -> Unit =
   #|       panel.engineURL = url;
   #|       const worker = new Worker(url);
   #|       panel.engine = worker;
-  #|       worker.onerror = () => { if (panel.engine === worker) done("model_load"); };
+  #|       worker.onerror = () => { if (panel.engine === worker) done("model_load",false); };
   #|       worker.onmessage = ({data}) => {
   #|         URL.revokeObjectURL(url);
-  #|         if (panel.engine === worker) done(data.ready ? "" : data.error);
+  #|         if (panel.engine === worker) done(data.ready ? "" : data.error, !!data.singing);
   #|       };
   #|       const runtime = atob(payload("ort-runtime"));
   #|       const raw = atob(payload("ort-wasm"));
@@ -46,7 +49,7 @@ extern "js" fn launch(loading : () -> Unit, done : (String) -> Unit) -> Unit =
   #|       for (let i = 0; i < raw.length; i++) wasm[i] = raw.charCodeAt(i);
   #|       const loader = atob(payload("ort-loader"));
   #|       worker.postMessage({model, runtime, wasm, loader}, [wasm.buffer]);
-  #|     } catch (e) { console.error("Launch:",e); done("model_load"); }
+  #|     } catch (e) { console.error("Launch:",e); done("model_load",false); }
   #|   };
   #|   input.click();
   #| }
@@ -71,14 +74,14 @@ fn Studio::speech_labels(self : Studio) -> Unit {
   text(
     "acousticText",
     l.pick(
-      "日语声学对齐", "日本語の音声アライメント", "Japanese speech alignment",
+      "日语声学对齐", "日本語の音声アライメント", "Japanese alignment",
     ),
   )
   text(
     "speechTitle",
     l.pick(
       "日语声学对齐 · CTC", "日本語の音声アライメント · CTC",
-      "Japanese speech alignment · CTC",
+      "Japanese alignment · CTC",
     ),
   )
   title(
@@ -100,9 +103,9 @@ fn Studio::speech_labels(self : Studio) -> Unit {
   text(
     "speechGuide",
     l.pick(
-      "先载入逐行 LRC 和匹配的 WAV，再从 models 文件夹选择模型。只处理没有逐字标签的行。请在“样式”中补充生僻词的读音。\n模型针对日语朗读训练，歌声结果需试听校准。",
-      "行単位の LRC と WAV を開き、models からモデルを選択してください。既存の時刻は維持します。未知語は「書式」で登録できます。\n朗読用モデルのため、歌声は再生して確認してください。",
-      "Open line-timed lyrics and a WAV, then choose the model in models. Existing word times are preserved. Add missing readings in Style.\nThis model was trained on speech. Review singing by ear.",
+      "载入逐行 LRC 和匹配的 WAV，从 models 选择模型。已有逐字时间会保留，缺失的读音可在“样式”里补充。\n歌声用 nextfire-ja.onnx（仅限非商业用途，CC BY-NC-SA 4.0），朗读用 kaiwa-kana-ctc.onnx。",
+      "行単位の LRC と WAV を開き、models からモデルを選択します。既存の時刻は維持します。未知語は「書式」で登録できます。\n歌声は nextfire-ja.onnx（非商用のみ、CC BY-NC-SA 4.0）、朗読は kaiwa-kana-ctc.onnx を選択してください。",
+      "Open line-timed lyrics and a WAV. Existing word times are preserved. Add missing readings in Style.\nChoose nextfire-ja.onnx for singing (noncommercial only, CC BY-NC-SA 4.0) or kaiwa-kana-ctc.onnx for speech from models.",
     ),
   )
 }
@@ -111,6 +114,16 @@ fn Studio::speech_labels(self : Studio) -> Unit {
 fn Studio::speech_controls(self : Studio) -> Unit {
   let l = self.locale
   let blocked = self.busy || !self.ready || self.wav is None
+  text(
+    "modelName",
+    if !self.ready {
+      ""
+    } else if self.singing {
+      "NextFire · CC BY-NC-SA 4.0"
+    } else {
+      "Kaiwa · kana CTC"
+    },
+  )
   let song = self.view.song
   disable("model", self.busy || !has_runtime())
   disable("oneLine", blocked || !song.cues[self.view.row].marks.is_empty())
@@ -225,7 +238,14 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
         self.speech_error("inference")
         return
       }
-      match job.song.align_kana(row, count, logits, self.dictionary) {
+      match
+        job.song.align_kana(
+          row,
+          count,
+          logits,
+          self.dictionary,
+          singing=self.singing,
+        ) {
         Ok(song) => {
           job.song = song
           job.aligned += 1
@@ -301,13 +321,14 @@ fn Studio::wire_speech(self : Studio) -> Unit {
           ),
         )
       },
-      fn(err) {
+      fn(err, singing) {
         if !err.is_empty() {
           self.speech_error(err)
           return
         }
         self.busy = false
         self.ready = true
+        self.singing = singing
         self.speech_prompt()
       },
     )

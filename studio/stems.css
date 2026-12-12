@@ -1,0 +1,7 @@
+#splitDialog{width:min(94vw,560px);max-height:90vh;overflow:auto;overflow-wrap:anywhere}
+#splitDialog p{color:#c7c4db;line-height:1.75;white-space:pre-line}
+#splitSource{max-width:100%}
+#splitStatus{padding:11px 14px;border-radius:9px;background:#12121c}
+#splitResults .flex{gap:8px;flex-wrap:wrap;margin-top:9px}
+#splitResults button{flex:1}
+@media(max-width:500px){#splitDialog{padding:14px}#splitResults button{font-size:13px;padding:0 8px}}

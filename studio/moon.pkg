@@ -3,6 +3,7 @@ import {
   "kesmeey/moonkara",
   "kesmeey/moonkara/audio",
   "kesmeey/moonkara/lyrics/reading",
+  "kesmeey/moonkara/lyrics/units",
   "kesmeey/moonkara/subtitle/ass",
   "kesmeey/moonkara/ui",
   "kesmeey/moonkara/timeline",

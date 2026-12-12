@@ -48,7 +48,9 @@ small,footer,#position{color:var(--muted);font-size:12px}
 #load{flex:1}
 #detach{padding:0;width:23px;font-size:18px;flex:none}
 #draft{color:var(--soft);flex:none}
-#acoustic{margin:0 14px 14px;color:#ddceff;background:#302748;border-color:#594779}
+.audioTools{display:flex;flex-wrap:wrap;gap:8px;margin:0 14px 14px}
+.audioTools button{flex:1;padding:0 8px;font-size:13px}
+#acoustic{color:#ddceff;background:#302748;border-color:#594779}
 #speech{max-width:540px;max-height:92vh;overflow:auto;overflow-wrap:anywhere}
 #speech p{white-space:pre-wrap;line-height:1.8;color:#c9c7de}
 #speechStatus{background:#12121c;border-radius:9px;padding:10px 14px;max-height:24vh;overflow:auto}

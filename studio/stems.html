@@ -1,0 +1,14 @@
+<dialog id="splitDialog" aria-labelledby="splitTitle">
+  <div class="flex"><h2 id="splitTitle"></h2><button class="icon" id="splitClose">×</button></div>
+  <p id="splitGuide"></p>
+  <div class="inline"><input id="stemFiles" type="file" accept=".onnx" multiple hidden>
+    <button class="primary" id="splitChoose"></button>
+    <small id="splitSource"></small>
+  </div>
+  <p id="splitStatus" role="status"></p>
+  <div id="splitResults" hidden>
+    <div class="flex"><button class="primary" id="stemVoice"></button><button id="saveVoice"></button></div>
+    <div class="flex"><button id="stemBacking"></button><button id="saveBacking"></button></div>
+    <div class="flex"><button id="stemOriginal"></button><button id="stemClear" class="sub"></button></div>
+  </div>
+</dialog>
