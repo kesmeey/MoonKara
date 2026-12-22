@@ -6,6 +6,16 @@ MoonKara 是用 MoonBit 开发的离线卡拉 OK 字幕工具。导入纯文本�
 
 MoonKara 源代码采用 [MIT 许可证](LICENSE)。第三方模型、词典、工具和依赖遵循各自的许可证。
 
+## 演示曲《ラムネの月》
+
+[![《ラムネの月》副歌片段，歌词随演唱逐字变色，汉字上方显示振假名](examples/ramune/chorus.webp)](https://github.com/kesmeey/MoonKara/releases/tag/demo-ramune-v1)
+
+[下载歌声版 MP4](https://github.com/kesmeey/MoonKara/releases/download/demo-ramune-v1/ramune.mp4) · [下载伴奏版 MP4](https://github.com/kesmeey/MoonKara/releases/download/demo-ramune-v1/ramune-karaoke.mp4) · [完整离线演示包](https://github.com/kesmeey/MoonKara/releases/download/demo-ramune-v1/MoonKara-Ramune.zip) · [歌词、乐谱与制作说明](examples/ramune/)
+
+这首 50 秒的日语短歌专为 MoonKara 创作。上图是第 24 秒开始的副歌。时间点取自乐谱，逐字扫光、渐变和振假名由 MoonKara 生成。合成歌声采用 Sinsy，[声库署名与许可](examples/ramune/CREDITS.txt)随素材提供。
+
+**自己试一遍**　解压演示包，用 Edge 或 Chrome 打开 `MoonKara.html`。点“项目” → “打开项目”，选择 `ramune.moonkara.json`，再载入 `ramune-editor.mp4`。拖到第 24 秒，试着调整「からん　からん」两次响声之间的时间。已克隆仓库的用户也可以直接载入 [示例项目](examples/ramune/ramune.moonkara.json) 和 [MP3](examples/ramune/ramune.mp3) 试听。
+
 ## 打开离线工作台
 
 已取得 [Windows x64 便携包](docs/windows.md)的用户，完整解压后双击 **MoonKara Studio.exe**，或直接打开 `app/MoonKara.html`。本机需有 Edge 或 Chrome。

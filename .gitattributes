@@ -5,6 +5,11 @@ moon.mod text eol=lf
 moon.pkg text eol=lf
 *.ps1 text eol=crlf
 *.lrc text eol=lf
+*.ass text eol=lf
+*.musicxml text eol=lf
+*.mid binary
+*.mp3 binary
+*.webp binary
 *.md text eol=lf
 *.json text eol=lf
 *.yml text eol=lf

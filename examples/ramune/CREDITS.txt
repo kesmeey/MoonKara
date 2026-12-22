@@ -1,0 +1,28 @@
+﻿ラムネの月　／　MoonKara
+
+本デモ用に歌詞、メロディー、和声、伴奏、海辺のアニメーションを新たに制作しました。
+制作には OpenAI Codex を使用しました。伴奏の楽器音、ガラスの音や波音はプログラムで合成しています。既存曲の録音・カラオケ音源・映像・写真は使用していません。
+
+■ 歌声付きの映像・音源
+オリジナルの楽譜から歌声を合成し、音程、音量、残響などを調整しています。
+
+歌声合成　Sinsy / PySinsy　NIT SONG070 F001
+HTS Working Group
+Copyright (c) 2004–2015 Nagoya Institute of Technology, Department of Computer Science
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+https://sinsy.sourceforge.net/
+https://pypi.org/project/pysinsy/0.0.5/
+https://github.com/r9y9/pysinsy/blob/master/pysinsy/htsvoice/COPYING
+
+ramune-karaoke.mp4 と ramune-instrumental.wav には歌声を使用していません。
+
+■ 字幕と映像
+歌詞と振り仮名の字幕　MoonKara
+https://github.com/kesmeey/MoonKara
+タイトル　Yuji Syuku　© 2021 The Yuji Project Authors
+https://fonts.google.com/specimen/Yuji+Syuku
+歌詞　Noto Sans CJK JP
+https://github.com/notofonts/noto-cjk
+映像にはレンダリングした文字を収録しています。フォントファイルと歌声モデルは同梱していません。
+MoonKara のプログラム本体には MIT ライセンスが適用されます。音声合成用の外部リソースにはそれぞれの利用条件があります。

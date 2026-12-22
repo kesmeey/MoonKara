@@ -65,6 +65,9 @@ jobs:
           grep -Fq 'よぞら' _build/duet.ass
           grep -Fq ',Karaoke2,,0,0,0,,{\k16}' _build/duet.ass
           grep -Fq '星がまたひとつ' _build/duet.ass
+          run_cli check examples/ramune/ramune.kara.lrc
+          run_cli render examples/ramune/ramune.moonkara.json _build/ramune.ass
+          cmp examples/ramune/ramune-lyrics.ass _build/ramune.ass
           if run_cli render examples/hoshi-duet.moonkara.json _build/hoshi.ass; then
             exit 1
           fi
