@@ -97,7 +97,11 @@ pub fn Project::plan_realign(
   duration_ms : Int32,
   words : Map[String, String],
   singing~ : Bool = true,
+  notes~ : @reading.Notes = @reading.empty_notes(),
 ) -> Result[RealignPlan, RealignError] {
+  if notes.locked.any(i => i >= first && i <= last) {
+    return Err(Range("locked"))
+  }
   let bounds = match self.realign_bounds(first, last, duration_ms) {
     Err(reason) => return Err(Range(reason))
     Ok(bounds) => bounds
@@ -123,7 +127,14 @@ pub fn Project::plan_realign(
     size += text.length() + 1
   }
   let relative = match
-    plan_plain(lines.join("\n"), end_ms - start_ms, words, singing~) {
+    plan_plain(
+      lines.join("\n"),
+      end_ms - start_ms,
+      words,
+      singing~,
+      notes~,
+      first_row=first,
+    ) {
     Err(error) => return Err(realign_failure(first, error))
     Ok(job) => job
   }

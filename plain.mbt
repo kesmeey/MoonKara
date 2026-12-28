@@ -73,6 +73,8 @@ pub fn plan_plain(
   duration_ms : Int32,
   words : Map[String, String],
   singing~ : Bool = true,
+  notes~ : @reading.Notes = @reading.empty_notes(),
+  first_row~ : Int32 = 0,
 ) -> Result[PlainPlan, PlainError] {
   let lines = match untimed_lines(text) {
     Ok(rows) => rows
@@ -84,9 +86,14 @@ pub fn plan_plain(
   let phrases = []
   let targets = []
   let mut needed = 0
+  let input_rows = text.split("\n").to_array()
   for pair in lines {
     let (row, line) = pair
-    guard phrase(line, words, singing) is Ok(p) else {
+    let index = first_row + phrases.length()
+    let raw = input_rows[row - 1]
+    let left = raw.length() - raw.trim_start(chars=" \t\r　\u{FEFF}").length()
+    let pins = notes.on_line(index).map(p => { ..p, at: p.at - left, })
+    guard phrase(line, words, singing, pins~) is Ok(p) else {
       return Err(Unreadable(row))
     }
     for token in p.ids {

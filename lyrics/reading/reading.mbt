@@ -96,7 +96,7 @@ fn lookup(
 ///|
 /// Longest custom word first, then the longest matching lexical entry.
 /// Hand-curated readings win ties. Unmatched kana follow mora boundaries.
-pub fn analyze(
+fn scan_words(
   text : String,
   dictionary : Map[String, String],
 ) -> Array[Segment] {

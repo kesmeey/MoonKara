@@ -1,10 +1,16 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "kesmeey/moonkara/lyrics/reading"
 
+import {
+  "moonbitlang/core/json",
+}
+
 // Values
-pub fn analyze(String, Map[String, String]) -> Array[Segment]
+pub fn analyze(String, Map[String, String], pins? : Array[Pin]) -> Array[Segment]
 
 pub fn dictionary(String) -> Result[Map[String, String], Int32]
+
+pub fn empty_notes() -> Notes
 
 pub fn install_lexicon(String) -> Result[Int32, String]
 
@@ -15,6 +21,23 @@ pub fn romaji(String) -> String
 // Errors
 
 // Types and methods
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Notes {
+  pins : Array[Pin]
+  locked : Array[Int32]
+}
+pub fn Notes::edit(Self, Int32, String, Int32, String, String) -> Self?
+pub fn Notes::on_line(Self, Int32) -> Array[Pin]
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Pin {
+  row : Int32
+  at : Int32
+  word : String
+  kana : String
+}
+pub fn Pin::fits(Self, String) -> Bool
+
 pub(all) struct Segment {
   text : String
   kana : String

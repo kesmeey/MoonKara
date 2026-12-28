@@ -54,12 +54,13 @@ fn phrase(
   text : String,
   words : Map[String, String],
   singing : Bool,
+  pins~ : Array[@reading.Pin] = [],
 ) -> Result[Phrase, String] {
   let ids = []
   let pieces = []
   let offsets = []
   let mut prefix = ""
-  let segments = @reading.analyze(text, words)
+  let segments = @reading.analyze(text, words, pins~)
   for i, s in segments {
     if s.unknown {
       return Err("unknown_word")
@@ -173,11 +174,12 @@ pub fn Project::align_kana_report(
   logits : FixedArray[Float],
   words : Map[String, String],
   singing~ : Bool = false,
+  pins~ : Array[@reading.Pin] = [],
 ) -> Result[(Project, Array[Int32]), String] {
   guard self.window_end(row) is Some(end) else { return Err("invalid_row") }
   let cue = self.cues[row]
   guard cue.marks.is_empty() else { return Err("already_timed") }
-  let plan = match phrase(cue.text, words, singing) {
+  let plan = match phrase(cue.text, words, singing, pins~) {
     Ok(p) => p
     Err(err) => return Err(err)
   }
