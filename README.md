@@ -16,6 +16,17 @@ MoonKara 源代码采用 [MIT 许可证](LICENSE)。第三方模型、词典、�
 
 **自己试一遍**　解压演示包，用 Edge 或 Chrome 打开 `MoonKara.html`。点“项目” → “打开项目”，选择 `ramune.moonkara.json`，再载入 `ramune-editor.mp4`。拖到第 24 秒，试着调整「からん　からん」两次响声之间的时间。已克隆仓库的用户也可以直接载入 [示例项目](examples/ramune/ramune.moonkara.json) 和 [MP3](examples/ramune/ramune.mp3) 试听。
 
+## 从校准到交付
+
+打开[双行演示项目](examples/ramune/ramune-stage.moonkara.json)，再载入[演示录音](examples/ramune/ramune.mp3)。从头播放可以看到倒计时，跳到第 27 秒可以同时看到两行歌词、振假名和罗马音。第五行已锁定，适合测试跨副歌重对齐。
+
+- **改音与锁定**　选中原词即可只改此次读音，也可以更新本轨词典。锁定的行会把局部重对齐分成互不占用时间的几段。重复句可以参考另一遍的节奏。
+- **样式**　调整声部配色、渐变中间色、双描边、双行交替和开唱提示。
+- **交付**　选择第二条音轨检查偏移与漂移，预检字体和行宽，导出 SRT、WebVTT 或项目文件。
+- **MoonKara Export**　Windows 便携包的导出窗口调用 MoonBit 命令行与 FFmpeg，可抽检实际字幕像素，并输出原唱、伴奏、保留和声、无字幕视频及透明 MOV 字幕轨。保留和声版需要提供伴奏与独立和声文件。
+
+详细步骤见[音轨诊断、字幕质检与多版本导出](docs/production.md)。旧版演示 ZIP 中的工作台保持发布时的版本，体验新功能请使用当前源码构建的工作台或新版便携包。
+
 ## 打开离线工作台
 
 已取得 [Windows x64 便携包](docs/windows.md)的用户，完整解压后双击 **MoonKara Studio.exe**，或直接打开 `app/MoonKara.html`。本机需有 Edge 或 Chrome。

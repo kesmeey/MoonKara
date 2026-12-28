@@ -2,17 +2,20 @@ MoonKara Studio   ·   https://github.com/kesmeey/MoonKara
 
 简体中文
 请先完整解压，再双击 MoonKara Studio.exe。工作台会使用本机 Edge 或 Chrome，其他浏览器可直接打开 app\MoonKara.html。
-点播放预览《星の帰り道》，或导入自己的歌词和音视频。示例只含日语歌词。通过“项目”导出项目文件，单独保存音源。
+点播放预览《星の帰り道》，或导入自己的歌词和音视频。也可以从 examples/ramune 打开 ramune-stage.moonkara.json，再载入 ramune.mp3。通过“项目”导出项目文件，单独保存音源。
+视频交付请打开 MoonKara Export.exe，选择项目和媒体。可在窗口内指定 ffmpeg.exe、伴奏与独立和声文件。
 命令行工具在 cli\MoonKara.exe。声学模型及 FFmpeg 需按需另行安装。
 
 日本語
 ZIP 全体を展開し、MoonKara Studio.exe をダブルクリックしてください。Edge または Chrome で起動します。ほかのブラウザーでは app\MoonKara.html を直接開いてください。
-「星の帰り道」をプレビューするか、歌詞と音源・動画を読み込みます。サンプルは日本語の歌詞のみです。「プロジェクト」からファイルを書き出し、音源は別途保存してください。
+「星の帰り道」をプレビューするか、歌詞と音源・動画を読み込みます。examples/ramune で ramune-stage.moonkara.json を開き、音源 ramune.mp3 を指定できます。「プロジェクト」からファイルを書き出し、音源は別途保存してください。
+動画を書き出すには MoonKara Export.exe を開き、プロジェクトと動画または WAV を指定します。伴奏・コーラスは任意です。
 コマンドライン版は cli\MoonKara.exe です。音響モデルや FFmpeg は必要に応じて別途導入してください。
 
 English
 Extract the entire ZIP and double-click MoonKara Studio.exe. It uses Edge or Chrome. You can also open app\MoonKara.html in a browser.
-Play the silent preview of 星の帰り道 or import your own lyrics and media. The examples contain only Japanese lyrics. Export your project from the Project menu and keep its media separately.
+Play the silent preview of 星の帰り道 or import your own lyrics and media. To try the new demo, open examples/ramune/ramune-stage.moonkara.json and load ramune.mp3. Export your project from the Project menu and keep its media separately.
+Open MoonKara Export.exe to check subtitles or deliver video. Choose a project, original video or WAV, optional backing and isolated harmony. You can browse for ffmpeg.exe.
 The command-line tool is cli\MoonKara.exe. Acoustic models and FFmpeg are optional and supplied separately.
 
 Examples

@@ -14,6 +14,12 @@
 .\cli\MoonKara.exe convert .\examples\hoshi.kara.lrc hoshi.ass
 ```
 
+## 视频交付
+
+打开新版便携包的 MoonKara Export.exe。选择工作台导出的项目、原唱视频或 WAV，按需添加伴奏、独立和声、字幕字体目录。没有配置 PATH 时，直接选择本机的 ffmpeg.exe。参见[导出与质检](production.md)。
+
+便携包附带的 examples/ramune 目录包含双行演示项目、MP3 及声库署名。先从“项目”打开项目，再载入 MP3。此示例无需安装模型。
+
 ## 从源码打包
 
 在[开发环境](../README.md#开发与测试)中使用 64 位 PowerShell 7。需要安装 Visual Studio Build Tools 的 MSBuild 和 Roslyn 组件。打包脚本从本机的 MoonBit SDK 读取许可声明，优先使用项目的 `.tools\moonbit`。请在仓库根目录运行以下命令。

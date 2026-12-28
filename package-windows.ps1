@@ -29,6 +29,9 @@ $launcher = Join-Path $build 'MoonKara Studio.exe'
 & (Join-Path $tools 'icon.ps1') -OutputPath $icon
 & $csc /nologo /target:winexe /platform:x64 /deterministic+ /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll "/win32icon:$icon" "/out:$launcher" (Join-Path $tools 'Studio.cs')
 if ($LASTEXITCODE) { throw 'Could not compile the Windows launcher.' }
+$exporter = Join-Path $build 'MoonKara Export.exe'
+& $csc /nologo /target:winexe /platform:x64 /deterministic+ /optimize+ /codepage:65001 /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" "/out:$exporter" (Join-Path $tools 'Export.cs')
+if ($LASTEXITCODE) { throw 'Could not compile the export window.' }
 
 # Collect notices for the installed SDK and only the optional data bundled
 # into this specific HTML. Model files and raw dictionaries stay local.
@@ -64,6 +67,7 @@ $noticeFile = Join-Path $build 'THIRD-PARTY.txt'
 # unrelated files even when a previous portable copy has been used to edit.
 $files = [ordered]@{
     'MoonKara Studio.exe' = $launcher
+    'MoonKara Export.exe' = $exporter
     'Start Here.txt' = Join-Path $tools 'Start Here.txt'
     'LICENSE' = Join-Path $PSScriptRoot 'LICENSE'
     'THIRD-PARTY.txt' = $noticeFile
@@ -73,6 +77,10 @@ $files = [ordered]@{
     'examples/hoshi.lrc' = Join-Path $PSScriptRoot 'examples/hoshi.lrc'
     'examples/hoshi.txt' = Join-Path $PSScriptRoot 'examples/hoshi.txt'
     'examples/hoshi-duet.moonkara.json' = Join-Path $PSScriptRoot 'examples/hoshi-duet.moonkara.json'
+    'examples/ramune/ramune-stage.moonkara.json' = Join-Path $PSScriptRoot 'examples/ramune/ramune-stage.moonkara.json'
+    'examples/ramune/ramune.mp3' = Join-Path $PSScriptRoot 'examples/ramune/ramune.mp3'
+    'examples/ramune/CREDITS.txt' = Join-Path $PSScriptRoot 'examples/ramune/CREDITS.txt'
+    'examples/ramune/NIT-SONG070-F001-COPYING.txt' = Join-Path $PSScriptRoot 'examples/ramune/NIT-SONG070-F001-COPYING.txt'
 }
 foreach ($item in $files.GetEnumerator()) {
     $target = Join-Path $folder $item.Key
@@ -81,6 +89,8 @@ foreach ($item in $files.GetEnumerator()) {
 }
 $check = Start-Process -FilePath (Join-Path $folder 'MoonKara Studio.exe') -WindowStyle Hidden -ArgumentList '--check' -Wait -PassThru
 if ($check.ExitCode) { throw 'The launcher could not locate the packaged HTML.' }
+$exportCheck = Start-Process -FilePath (Join-Path $folder 'MoonKara Export.exe') -WindowStyle Hidden -ArgumentList '--check' -Wait -PassThru
+if ($exportCheck.ExitCode) { throw 'The export window could not find the CLI.' }
 & (Join-Path $folder 'cli/MoonKara.exe') --lang ja check (Join-Path $folder 'examples/hoshi.kara.lrc')
 if ($LASTEXITCODE) { throw 'Japanese CLI smoke test failed.' }
 
