@@ -3,9 +3,11 @@ package "kesmeey/moonkara/ui"
 
 import {
   "kesmeey/moonkara",
+  "kesmeey/moonkara/audio",
 }
 
 // Values
+pub fn sync_summary(@audio.Sync, Locale) -> String
 
 // Errors
 

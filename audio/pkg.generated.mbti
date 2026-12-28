@@ -3,10 +3,13 @@ package "kesmeey/moonkara/audio"
 
 import {
   "moonbitlang/core/buffer",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn decode_wav(Bytes) -> Result[Envelope, String]
+
+pub fn diagnose(Envelope, Envelope) -> Sync
 
 pub fn encode_wav(FixedArray[Float], Int32, right? : FixedArray[Float]) -> Result[Bytes, String]
 
@@ -24,6 +27,22 @@ pub fn samples16k(Bytes, Int32, Int32) -> FixedArray[Float]?
 pub(all) struct Envelope {
   energy : Array[Double]
   duration_ms : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Probe {
+  at_ms : Int32
+  lag_ms : Int32?
+  similarity : Double
+}
+
+#derive(@json.ToJson)
+pub struct Sync {
+  kind : String
+  lag_ms : Int32?
+  change_ms : Int32?
+  interval_ms : (Int32, Int32)?
+  probes : Array[Probe]
 }
 
 pub struct Wave {
