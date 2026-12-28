@@ -146,50 +146,27 @@ async fn render_saved(
   file : String,
   dest : String,
 ) -> Unit {
-  guard local_path(file) &&
-    local_path(dest) &&
-    dest.to_lower().has_suffix(".ass") else {
+  let ext = @path.Path(dest).extname().to_owned().to_lower()
+  guard local_path(dest) && ext is (".ass" | ".srt" | ".vtt") else {
     stop(locale.help(), 2)
     return
   }
-  let msg = locale.pick(
-    "无法打开项目，请使用有效的 MoonKara 项目文件（最大 16 MiB）。",
-    "16 MiB 以内の有効な MoonKara プロジェクトを選んでください。",
-    "Choose a valid MoonKara project up to 16 MiB.",
+  let pack = open_mix(locale, file) catch {
+    err => {
+      stop(err.to_string(), 1)
+      return
+    }
+  }
+  write_result(
+    locale,
+    dest,
+    if ext == ".ass" {
+      pack.script
+    } else {
+      @ass.captions(pack.tracks, web=ext == ".vtt")
+    },
+    "",
   )
-  guard (@fs.kind(file) catch { _ => @fs.Unknown }) is Regular &&
-    (@fs.file_size(file) catch { _ => 16777217L }) <= 16777216L else {
-    stop(msg, 1)
-    return
-  }
-  let input = @fs.read_text(file) catch {
-    _ => {
-      stop(msg, 1)
-      return
-    }
-  }
-  guard @workspace.decode_mix(input) is Ok(mix) else {
-    stop(msg, 1)
-    return
-  }
-  if mix.tracks.any(t => t.visible && !(t.session.settings.guide is Off)) &&
-    load_lexicon(locale) is Err(reason) {
-    stop(reason, 1)
-    return
-  }
-  let tracks : Array[@ass.Track] = []
-  for t in mix.tracks {
-    if !t.visible {
-      continue
-    }
-    let s = t.session
-    guard @reading.dictionary(s.readings) is Ok(dictionary) else {
-      stop(msg, 1)
-      return
-    }
-    tracks.push({ cues: s.song.cues, settings: s.settings, dictionary, })
-  }
-  write_result(locale, dest, @ass.render_tracks(tracks), "")
 }
 
 ///|
@@ -232,6 +209,18 @@ async fn main {
     [] | ["-h"] | ["--help"] => @stdio.stdout.text.write(locale.help())
     ["check", path] => run(locale, path, None)
     ["render", path, output] => render_saved(locale, path, output)
+    ["sync", a, b] =>
+      sync_command(locale, a, b) catch {
+        err => stop(err.to_string(), 1)
+      }
+    ["audit", file, .. options] =>
+      production(locale, file, None, options) catch {
+        err => stop(err.to_string(), 1)
+      }
+    ["deliver", file, media, dest, .. options] =>
+      production(locale, file, Some((media, dest)), options) catch {
+        err => stop(err.to_string(), 1)
+      }
     ["batch", .. args] => batch_command(locale, args)
     ["burn", media, subtitles, output] =>
       export_media(locale, media, Burn(subtitles), output)
