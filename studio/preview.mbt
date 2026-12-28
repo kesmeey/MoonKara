@@ -127,6 +127,11 @@ fn Studio::wire_preview(self : Studio) -> Unit {
         shadow=s.shadow,
         fade=s.fade,
         gradient=s.gradient,
+        middle=s.middle,
+        rim=s.rim,
+        countdown=s.countdown,
+        alternate=s.alternate,
+        font=s.font,
       )
       is Some(settings) else {
       return

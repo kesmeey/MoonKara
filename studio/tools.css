@@ -1,0 +1,27 @@
+.production{width:min(590px,94vw);padding:21px;max-height:91dvh;overflow:auto}
+.production h3{font-size:15px;margin:12px 0}
+.production p,.production pre,#compareStatus,#lineResult{font-size:13px;white-space:pre-wrap;line-height:1.65;color:#c5c3dc;overflow-wrap:anywhere}
+.production pre{background:#11111c;border-radius:8px;padding:12px;user-select:all}
+.production hr{border:0;border-top:1px solid #3b3a4d;margin:18px 0}
+.production input[type=text],#prefsFont{min-width:0;background:#13131f;color:#fafaff;border:1px solid #414156;border-radius:8px;padding:9px}
+#prefsFont{width:55%;font-size:14px}
+#linePhrase{width:100%;font-size:19px}
+.pickWord{margin:12px 0;gap:12px}
+#pinWord{overflow-wrap:anywhere;color:#ffe296;font-size:17px}
+#pinKana{flex:1}
+#pinList{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+#pinList button{font-size:13px}
+#compareStatus,#lineResult{margin-top:12px;color:#ffe19a}
+#compareBars div{border-radius:6px;display:flex;justify-content:space-between;background:#28263a;padding:6px 12px;margin-top:4px;font-variant-numeric:tabular-nums}
+#compareBars button{max-width:100%;height:auto;text-align:left;white-space:normal;margin-top:6px;padding:6px 8px}
+.outerRim{display:inline-block}
+.lanePair{display:grid;align-items:center;grid-template-rows:1fr 1fr;gap:.15em}
+.lanePair>span{min-height:1.25em}
+#countDots{position:absolute;inset:48% 0 auto;text-align:center;font-size:2.7cqw;font-weight:bold;letter-spacing:.22em;filter:drop-shadow(0 2px 3px #080820);pointer-events:none}
+#effectsBox input[type=checkbox]{width:16px;height:16px;accent-color:var(--soft);margin-right:6px}
+#effectsBox #prefsMiddle{width:100%;height:33px}
+#voiceColors{margin-top:8px;gap:6px}#voiceColors button{font-size:13px;flex:1;padding:0 7px;height:32px}#voiceColors button:before{content:"";border-radius:50%;background:var(--chip);width:10px;height:10px}
+#outputTools,#lineTools{color:#e2d6ff}
+.reviewActions{flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:650px){.bar .actions{flex-wrap:wrap;justify-content:flex-start}.actions button{flex-grow:1}}
+@media(max-width:780px){.editor>.title{flex-wrap:wrap;gap:6px}.editor .reviewActions{justify-content:flex-start}.production .inline{gap:5px}.production button{font-size:13px;padding:0 8px}}

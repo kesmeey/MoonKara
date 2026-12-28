@@ -25,6 +25,7 @@
       <button id="import"><svg><use href="#open"/></svg><span id="importText"></span></button>
       <input type="file" id="lyrics" accept=".lrc,.txt,text/plain" hidden>
       <button id="preferences"><span id="preferencesText"></span></button>
+      <button id="outputTools"></button>
       <button id="lrc"><svg><use href="#save"/></svg>LRC</button>
       <button class="primary" id="ass"><svg><use href="#save"/></svg><span id="assText"></span></button>
     </div>
@@ -73,6 +74,7 @@
       <div id="picture">
         <!--SCENE-->
         <video id="movie" muted playsinline disablepictureinpicture preload="auto" hidden aria-hidden="true"></video>
+        <div id="countDots" aria-hidden="true"></div>
         <div id="others" lang="ja"></div>
         <div id="captions" lang="ja"></div>
         <div id="anchorGrid" role="group" hidden></div>
@@ -92,6 +94,7 @@
     <div class="title flex">
       <div class="inline"><h2 id="editorTitle"></h2><small id="position"></small></div>
       <div class="inline reviewActions">
+        <button id="lineTools"></button>
         <button id="reviewOpen"><span id="reviewLabel"></span><span id="reviewCount" hidden></span></button>
         <button id="rangeOpen"></button>
         <button id="undo" class="sub"><svg><use href="#undo-icon"/></svg><span id="undoText"></span></button>
@@ -117,6 +120,7 @@
 </main>
 <!--PREFERENCES-->
 <!--TRACKS-->
+<!--TOOLS-->
 <!--SESSION-->
 <!--STEMS-->
 <dialog id="reviewDialog" aria-labelledby="reviewTitle">

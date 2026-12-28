@@ -78,13 +78,39 @@ fn Studio::replace(
   self : Studio,
   next : Snapshot,
   evidence? : Array[(Int32, Int32)],
+  word_change? : (String, String),
 ) -> Unit {
   self.pause()
+  let v = self.view
+  for i in v.notes.locked {
+    if !v.song.same_timing(next.song, i) {
+      notify(
+        self.locale.pick(
+          "第 \{i+1} 行已锁定，请先解锁。",
+          "\{i+1} 行目のロックを解除してください。",
+          "Unlock line \{i+1} before changing its timing.",
+        ),
+      )
+      self.redraw()
+      return
+    }
+  }
+  let pins = next.notes.pins.filter(p => {
+    next.song.cues.get(p.row) is Some(c) &&
+    p.fits(c.text) &&
+    v.song.cues[p.row].text == c.text
+  })
+  let next = { ..next, notes: { ..next.notes, pins, }, }
   if self.history.length() >= 50 {
     ignore(self.history.remove(0))
   }
   let r = self.review
-  self.history.push({ view: self.view, weak: r.weak, epoch: r.epoch, })
+  self.history.push({
+    word_change,
+    view: self.view,
+    weak: r.weak,
+    epoch: r.epoch,
+  })
   r.weak = match evidence {
     Some(entries) => entries
     None => self.retained_evidence(next.song)
@@ -122,7 +148,14 @@ fn Studio::load_lyrics(
         dialog(false)
       }
       self.replace(
-        { song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, },
+        {
+          song,
+          notes: self.view.notes,
+          name,
+          row: 0,
+          unit: 0,
+          ms: song.cues[0].start_ms,
+        },
         evidence=[],
       )
     }
@@ -197,6 +230,8 @@ fn Studio::shift(self : Studio, delta : Int32, row : Int32) -> Unit {
 
 ///|
 fn Studio::wire(self : Studio) -> Unit {
+  self.wire_output()
+  self.wire_line_tools()
   self.wire_tracks()
   self.wire_find()
   self.wire_preview()
@@ -262,6 +297,13 @@ fn Studio::wire(self : Studio) -> Unit {
     if self.history.pop() is Some(previous) {
       self.pause()
       self.view = previous.view
+      if previous.word_change is Some((before, after)) &&
+        self.dictionary_text == after &&
+        @reading.dictionary(before) is Ok(words) {
+        self.dictionary = words
+        self.dictionary_text = before
+        self.review.invalidate()
+      }
       self.review.weak = if self.review.epoch == previous.epoch {
         previous.weak
       } else {
@@ -361,7 +403,14 @@ fn main {
     dictionary: {},
     dictionary_text: "",
     guides: [],
-    view: { song, name: "星の帰り道", row: 0, unit, ms, },
+    view: {
+      song,
+      notes: @reading.empty_notes(),
+      name: "星の帰り道",
+      row: 0,
+      unit,
+      ms,
+    },
     history: [],
     locale: @ui.Zh,
     wav: None,

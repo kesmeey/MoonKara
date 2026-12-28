@@ -1,5 +1,6 @@
 ///|
 priv struct HistoryEntry {
+  word_change : (String, String)?
   view : Snapshot
   weak : Array[(Int32, Int32)]
   epoch : Int32

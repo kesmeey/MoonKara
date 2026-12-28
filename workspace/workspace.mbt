@@ -3,6 +3,7 @@
 /// The original media and model files are intentionally excluded.
 pub(all) struct Session {
   song : @moonkara.Project
+  notes : @reading.Notes
   name : String
   plain : String
   readings : String
@@ -61,6 +62,11 @@ priv struct Appearance {
   shadow : Int32
   fade : Int32
   gradient : String
+  middle : String
+  font : String
+  rim : Int32
+  countdown : Bool
+  alternate : Bool
 }
 
 ///|
@@ -70,6 +76,7 @@ priv struct Document {
   version : Int32
   name : String
   lyrics : String
+  notes : @reading.Notes
   plain : String
   readings : String
   language : String
@@ -96,6 +103,7 @@ fn Session::document(self : Session) -> Json {
     version: 1,
     name: self.name,
     lyrics: self.song.to_lrc(),
+    notes: self.notes,
     plain: self.plain,
     readings: self.readings,
     language: language_code(self.language),
@@ -109,6 +117,7 @@ fn Session::document(self : Session) -> Json {
         Katakana => "katakana"
         Romaji => "romaji"
         Ruby => "ruby"
+        Dual => "dual"
       },
       effect: match s.effect {
         Sweep => "sweep"
@@ -124,6 +133,11 @@ fn Session::document(self : Session) -> Json {
       shadow: s.shadow,
       fade: s.fade,
       gradient: s.gradient,
+      middle: s.middle,
+      rim: s.rim,
+      alternate: s.alternate,
+      countdown: s.countdown,
+      font: s.font,
     },
     row: self.row,
     unit: self.unit,
@@ -166,6 +180,7 @@ fn Appearance::validate(self : Appearance) -> @ass.Style? {
     "katakana" => Katakana
     "romaji" => Romaji
     "ruby" => Ruby
+    "dual" => Dual
     _ => return None
   }
   let effect : @ass.Effect = match self.effect {
@@ -191,6 +206,11 @@ fn Appearance::validate(self : Appearance) -> @ass.Style? {
     shadow=self.shadow,
     fade=self.fade,
     gradient=self.gradient,
+    middle=self.middle,
+    rim=self.rim,
+    countdown=self.countdown,
+    alternate=self.alternate,
+    font=self.font,
   )
 }
 
@@ -214,13 +234,28 @@ fn decode_session(
       ("outline", 4),
       ("shadow", 1),
       ("fade", 0),
+      ("rim", 0),
     ] {
     if !fields.contains(key) {
       fields[key] = @json.to_json(fallback)
     }
   }
+  for key in ["countdown", "alternate"] {
+    if !fields.contains(key) {
+      fields[key] = @json.to_json(false)
+    }
+  }
+  if !fields.contains("font") {
+    fields["font"] = @json.to_json("Noto Sans CJK JP")
+  }
+  if !fields.contains("middle") {
+    fields["middle"] = @json.to_json("")
+  }
   if !fields.contains("gradient") {
     fields["gradient"] = ""
+  }
+  if !root.contains("notes") {
+    root["notes"] = @json.to_json(@reading.empty_notes())
   }
   let d : Document = @json.from_json(json) catch { _ => return Err("format") }
   guard d.format == "MoonKara" && d.version == 1 else { return Err("format") }
@@ -254,8 +289,31 @@ fn decode_session(
     d.ms >= 0 else {
     return Err("position")
   }
+  let mut prev = -1
+  let mut end = 0
+  for p in d.notes.pins {
+    guard p.row >= 0 &&
+      p.row < song.cues.length() &&
+      p.row >= prev &&
+      (p.row != prev || p.at >= end) &&
+      p.fits(song.cues[p.row].text) else {
+      return Err("pin")
+    }
+    prev = p.row
+    end = p.at + p.word.length()
+  }
+  prev = -1
+  for row in d.notes.locked {
+    guard row > prev &&
+      row < song.cues.length() &&
+      !song.cues[row].marks.is_empty() else {
+      return Err("lock")
+    }
+    prev = row
+  }
   let session : Session = {
     song,
+    notes: d.notes,
     name: d.name,
     plain: d.plain,
     readings: d.readings,

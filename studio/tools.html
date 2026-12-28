@@ -1,0 +1,27 @@
+<dialog id="linePanel" class="production" aria-labelledby="lineHeading">
+  <div class="flex"><h2 id="lineHeading"></h2><button class="icon" id="lineClose">×</button></div>
+  <p id="lineHelp"></p>
+  <input id="linePhrase" type="text" readonly lang="ja" dir="ltr">
+  <div class="flex pickWord"><strong id="pinWord"></strong><input type="text" id="pinKana" lang="ja" placeholder="あした" maxlength="100"></div>
+  <div class="inline"><button id="pinApply" class="primary"></button><button id="pinAll"></button><button id="pinRemove" class="sub"></button></div>
+  <div id="pinList"></div>
+  <hr>
+  <p id="lockHelp"></p>
+  <div class="inline"><button id="lockRow"></button><button id="useRepeat"></button></div>
+  <div id="lineResult" role="status"></div>
+</dialog>
+<dialog id="outputPanel" class="production" aria-labelledby="outputHeading">
+  <div class="flex"><h2 id="outputHeading"></h2><button class="icon" id="outputClose">×</button></div>
+  <div class="inline"><button id="saveSrt">SRT</button><button id="saveVtt">WebVTT</button><button id="saveMix"></button></div>
+  <hr>
+  <h3 id="compareHeading"></h3>
+  <p id="compareHint"></p>
+  <input type="file" id="compareFile" accept="audio/*,video/*" hidden>
+  <div class="inline"><button id="compareOpen"></button><button id="visualAudit"></button></div>
+  <div id="compareStatus" role="status"></div>
+  <div id="compareBars"></div>
+  <hr>
+  <h3 id="nativeHeading"></h3>
+  <p id="nativeHint"></p>
+  <pre id="nativeExample"></pre>
+</dialog>

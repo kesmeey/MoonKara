@@ -35,6 +35,7 @@ fn Studio::active_session(self : Studio) -> @workspace.Session {
   let v = self.view
   let snapshot : @workspace.Session = {
     song: v.song,
+    notes: v.notes,
     name: v.name,
     plain: self.plain,
     readings: self.dictionary_text,

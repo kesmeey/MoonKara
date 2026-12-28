@@ -16,6 +16,7 @@ fn example_session() -> @workspace.Session raise {
   }
   {
     song,
+    notes: { pins: [], locked: [], },
     name: "夏の夜空.lrc",
     plain: "あしたの空\n星の帰り道",
     readings: "明日\tあす\n",
@@ -301,4 +302,35 @@ test "reject damaged mixes atomically including hidden tracks and selection meta
     let edited = raw.replace_all(old~, new~)
     assert_true(@workspace.decode_mix(edited) is Err(_))
   }
+}
+
+///|
+test "local readings and time locks validate against the current text and marks" {
+  let s = example_session()
+  let pinned = {
+    ..s,
+    notes: {
+      pins: [{ row: 0, at: 0, word: "夜空", kana: "よぞら", }],
+      locked: [0],
+    },
+  }
+  let raw = pinned.encode()
+  guard @workspace.decode(raw) is Ok((out, _)) else { fail("round trip") }
+  assert_true(out.notes == pinned.notes)
+  assert_true(
+    @workspace.decode(raw.replace_all(old="\"at\":0", new="\"at\":1"))
+    is Err("pin"),
+  )
+  assert_true(
+    @workspace.decode(
+      raw.replace_all(old="\"locked\":[0]", new="\"locked\":[1]"),
+    )
+    is Err("lock"),
+  )
+  assert_true(
+    @workspace.decode(
+      raw.replace_all(old="\"locked\":[0]", new="\"locked\":[0,0]"),
+    )
+    is Err("lock"),
+  )
 }

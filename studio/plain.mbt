@@ -95,6 +95,8 @@ fn Studio::apply_plain(
     Err(reason) => self.plain_error(reason)
     Ok(song) => {
       self.busy = false
+      let notes = self.match_notes()
+      let (song, _) = song.repair_phrases(evidence, notes, self.wav)
       let n = song.cues.length()
       let name = if self.wav_name.is_empty() {
         "MoonKara"
@@ -102,7 +104,7 @@ fn Studio::apply_plain(
         self.wav_name
       }
       self.replace(
-        { song, name, row: 0, unit: 0, ms: song.cues[0].start_ms, },
+        { song, notes, name, row: 0, unit: 0, ms: song.cues[0].start_ms, },
         evidence~,
       )
       self.speech_controls()
@@ -189,11 +191,22 @@ fn Studio::wire_plain(self : Studio) -> Unit {
   })
   on("runPlain", "click", fn() {
     guard self.raw_wav is Some(data) && self.ready && !self.busy else { return }
+    if !self.view.notes.locked.is_empty() {
+      text(
+        "speechStatus",
+        self.locale.pick(
+          "当前轨有锁定行，请使用局部重对齐。", "ロックした行があります。範囲同期をご利用ください。",
+          "Use selection mode to keep locked timings.",
+        ),
+      )
+      return
+    }
     match
       @moonkara.plan_plain(
         self.plain,
         self.duration,
         self.dictionary,
+        notes=self.match_notes(),
         singing=self.singing,
       ) {
       Err(err) => self.plain_error(err)

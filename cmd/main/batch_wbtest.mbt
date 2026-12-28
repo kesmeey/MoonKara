@@ -114,6 +114,7 @@ async test "a valid shared project changes styling and readings without replacin
   }
   let session : @workspace.Session = {
     song,
+    notes: { pins: [], locked: [], },
     settings,
     name: "夜空",
     readings: "明日\tあす",

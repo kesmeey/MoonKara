@@ -35,7 +35,7 @@ fn new_slot(track : @workspace.Track) -> Slot {
     history: [],
     review: review_state(),
     timing: timeline_state(),
-    guides: s.song.cues.map(c => prepare_guide(c.text, s.settings, words)),
+    guides: guides_for(s.song, s.settings, words, s.notes),
   }
 }
 
@@ -71,7 +71,14 @@ fn Studio::activate(self : Studio, index : Int32, ms : Int32) -> Unit {
   self.dictionary = slot.words
   self.guides = slot.guides
   self.plain = s.plain
-  self.view = { song: s.song, name: s.name, row: s.row, unit: s.unit, ms, }
+  self.view = {
+    song: s.song,
+    notes: s.notes,
+    name: s.name,
+    row: s.row,
+    unit: s.unit,
+    ms,
+  }
 }
 
 ///|
@@ -101,7 +108,7 @@ fn Studio::track_duration(self : Studio, initial : Int32) -> Int32 {
 }
 
 ///|
-fn Studio::export_tracks(self : Studio) -> String {
+fn Studio::export_tracks(self : Studio, format~ : String = "ass") -> String {
   self.keep_track()
   let tracks : Array[@ass.Track] = []
   for slot in self.mixer.slots {
@@ -114,7 +121,15 @@ fn Studio::export_tracks(self : Studio) -> String {
       })
     }
   }
-  @ass.render_tracks(tracks)
+  if format != "ass" {
+    return @ass.captions(tracks, web=format == "vtt")
+  }
+  @ass.render_tracks(
+    tracks,
+    notes=self.mixer.slots
+      .filter(slot => slot.track.visible)
+      .map(slot => slot.track.session.notes),
+  )
 }
 
 ///|
@@ -126,16 +141,10 @@ fn Studio::companion_captions(self : Studio, t : Int32) -> Unit {
       continue
     }
     let s = slot.track.session
-    let lines = []
-    for j, c in s.song.cues {
-      if c.start_ms > t {
-        break
-      }
-      if t < c.end_ms {
-        lines.push(styled_caption(c, t, slot.guides[j], s.settings))
-      }
-    }
-    markup("companion" + i.to_string(), lines.join("<br>"))
+    markup(
+      "companion" + i.to_string(),
+      visible_lines(s.song, t, slot.guides, s.settings),
+    )
   }
 }
 
@@ -239,6 +248,8 @@ fn Studio::default_track_style(self : Studio, role : String) -> @ass.Style {
     outline=s.outline,
     shadow=s.shadow,
     fade=s.fade,
+    rim=s.rim,
+    font=s.font,
   ).unwrap()
 }
 
@@ -281,6 +292,11 @@ fn Studio::add_track(self : Studio, copy : Bool) -> Unit {
   let session : @workspace.Session = {
     ..self.active_session(),
     song,
+    notes: if copy {
+      self.view.notes
+    } else {
+      @reading.empty_notes()
+    },
     name,
     settings: self.default_track_style(role),
     plain: if copy {

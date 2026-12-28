@@ -243,9 +243,11 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
   for i in index..<n {
     let row = job.rows[i]
     let cue = job.song.cues[row]
-    let missing = @reading.analyze(cue.text, self.dictionary).filter(s => {
-      s.unknown
-    })
+    let missing = @reading.analyze(
+      cue.text,
+      self.dictionary,
+      pins=self.view.notes.on_line(row),
+    ).filter(s => s.unknown)
     if !missing.is_empty() {
       job.unknown.push("\{row+1} · " + missing.map(s => s.text).join("、"))
       continue
@@ -271,6 +273,7 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
           count,
           logits,
           self.dictionary,
+          pins=self.view.notes.on_line(row),
           singing=self.singing,
         ) {
         Ok((song, weak)) => {
@@ -297,7 +300,9 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
   let missing = if u == 0 { "" } else { "\n" + job.unknown.join("\n") }
   let other = n - a - u
   if a > 0 {
-    self.replace({ ..self.view, song: job.song, unit: 0, }, evidence=job.weak)
+    let repairs = job.weak.filter(p => self.view.song.cues[p.0].marks.is_empty())
+    let (song, _) = job.song.repair_phrases(repairs, self.view.notes, self.wav)
+    self.replace({ ..self.view, song, unit: 0, }, evidence=job.weak)
   }
   self.speech_controls()
   text(

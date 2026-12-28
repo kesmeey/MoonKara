@@ -63,6 +63,30 @@ fn Studio::preference_labels(self : Studio) -> Unit {
     l.pick("日语注音", "日本語の読み方", "Japanese reading"),
   )
   text("prefsOff", l.pick("关闭", "なし", "Off"))
+  text("leadColor", l.pick("主唱", "主旋律", "Lead"))
+  text("harmonyColor", l.pick("和声", "コーラス", "Harmony"))
+  text("duetA", l.pick("对唱 A", "デュエット A", "Duet A"))
+  text("duetB", l.pick("对唱 B", "デュエット B", "Duet B"))
+  text(
+    "prefsDual",
+    l.pick(
+      "振假名 + 罗马音", "振り仮名 + ローマ字", "Furigana + romaji",
+    ),
+  )
+  text("middleLabel", l.pick("渐变中间色", "中間色", "Middle color"))
+  text("fontLabel", l.pick("字幕字体", "フォント", "Font family"))
+  text(
+    "countLabel",
+    l.pick("开唱前四拍提示", "カウントイン", "Count-in dots"),
+  )
+  text(
+    "alternateLabel",
+    l.pick("双行交替", "2行交互表示", "Alternating lines"),
+  )
+  text(
+    "rimLabel",
+    l.pick("外层描边", "二重縁取り", "Outer stroke") + " (0–8)",
+  )
   text("prefsRuby", l.pick("逐词振假名", "振り仮名", "Furigana"))
   text(
     "effectsLabel",
@@ -140,10 +164,15 @@ extern "js" fn set_checked(id : String, v : Bool) -> Unit =
 
 ///|
 fn show_style() -> Unit {
+  disable("middleOn", !checked("gradientOn"))
+  disable("prefsMiddle", !checked("gradientOn") || !checked("middleOn"))
   disable("prefsGradient", !checked("gradientOn"))
   text("prefsBaseHex", value("prefsBase").to_upper())
   text("prefsAccentHex", value("prefsAccent").to_upper())
-  disable("prefsPlacement", value("prefsGuide") == "off")
+  disable(
+    "prefsPlacement",
+    value("prefsGuide") == "off" || value("prefsGuide") == "dual",
+  )
   match read_style() {
     Some(settings) => style_sample(settings)
     None => markup("prefsSample", "")
@@ -155,6 +184,7 @@ fn fill_style(settings : @ass.Style) -> Unit {
   let mode = match settings.guide {
     Off => "off"
     Ruby => "ruby"
+    Dual => "dual"
     Hiragana => "hiragana"
     Katakana => "katakana"
     Romaji => "romaji"
@@ -168,6 +198,19 @@ fn fill_style(settings : @ass.Style) -> Unit {
   set_value("prefsSize", settings.size.to_string())
   set_value("prefsOutline", settings.outline.to_string())
   set_value("prefsShadow", settings.shadow.to_string())
+  set_value("prefsRim", settings.rim.to_string())
+  set_value("prefsFont", settings.font)
+  set_checked("alternateOn", settings.alternate)
+  set_checked("countOn", settings.countdown)
+  set_checked("middleOn", !settings.middle.is_empty())
+  set_value(
+    "prefsMiddle",
+    if settings.middle.is_empty() {
+      "#FF99BA"
+    } else {
+      settings.middle
+    },
+  )
   set_value("prefsFade", settings.fade.to_string())
   set_checked("gradientOn", !settings.gradient.is_empty())
   set_value(
@@ -185,6 +228,7 @@ fn fill_style(settings : @ass.Style) -> Unit {
 fn read_style() -> @ass.Style? {
   let guide : @ass.Guide = match value("prefsGuide") {
     "ruby" => Ruby
+    "dual" => Dual
     "hiragana" => Hiragana
     "katakana" => Katakana
     "romaji" => Romaji
@@ -211,6 +255,15 @@ fn read_style() -> @ass.Style? {
     outline=integer("prefsOutline"),
     shadow=integer("prefsShadow"),
     fade=integer("prefsFade"),
+    font=value("prefsFont"),
+    rim=integer("prefsRim"),
+    alternate=checked("alternateOn"),
+    countdown=checked("countOn"),
+    middle=if checked("gradientOn") && checked("middleOn") {
+      value("prefsMiddle")
+    } else {
+      ""
+    },
     gradient=if checked("gradientOn") { value("prefsGradient") } else { "" },
   )
 }
@@ -260,7 +313,8 @@ fn Studio::wire_preferences(self : Studio) -> Unit {
   for
     id in [
       "prefsBase", "prefsAccent", "prefsSize", "prefsFade", "prefsShadow", "prefsOutline",
-      "prefsGradient", "gradientOn",
+      "prefsGradient", "gradientOn", "middleOn", "prefsMiddle", "prefsRim", "prefsFont",
+      "alternateOn", "countOn",
     ] {
     on(id, "input", show_style)
   }
@@ -271,6 +325,18 @@ fn Studio::wire_preferences(self : Studio) -> Unit {
     let anchor = value("prefsAnchor")
     fill_style(@ass.preset(p))
     set_value("prefsAnchor", anchor)
+  }
+  for
+    pair in [
+      ("leadColor", "#FFDB5C"),
+      ("harmonyColor", "#A4F5CA"),
+      ("duetA", "#91D5FF"),
+      ("duetB", "#FF92BC"),
+    ] {
+    on(pair.0, "click", fn() {
+      set_value("prefsAccent", pair.1)
+      show_style()
+    })
   }
   on("presetStarlight", "click", fn() { preset(Starlight) })
   on("presetSakura", "click", fn() { preset(Sakura) })

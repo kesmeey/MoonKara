@@ -27,6 +27,7 @@
       <span id="prefsGuideLabel"></span>
       <select id="prefsGuide" autofocus>
         <option id="prefsOff" value="off"></option>
+        <option value="dual" id="prefsDual"></option>
         <option id="prefsRuby" value="ruby"></option>
         <option id="prefsHiragana" value="hiragana"></option>
         <option id="prefsKatakana" value="katakana"></option>
@@ -55,6 +56,12 @@
       </span>
     </label>
   </div>
+  <div id="voiceColors" class="inline">
+    <button type="button" id="leadColor" style="--chip:#FFDB5C"></button>
+    <button type="button" id="harmonyColor" style="--chip:#A4F5CA"></button>
+    <button type="button" id="duetA" style="--chip:#91D5FF"></button>
+    <button type="button" id="duetB" style="--chip:#FF92BC"></button>
+  </div>
   <details id="effectsBox">
     <summary id="effectsLabel"></summary>
     <div class="prefsGrid">
@@ -62,7 +69,12 @@
       <label><span id="shadowLabel"></span><input type="number" id="prefsShadow" min="0" max="8" step="1"></label>
       <label><span id="fadeLabel"></span><input type="number" id="prefsFade" min="0" max="1000" step="1"></label>
       <div class="gradientField"><label><input type="checkbox" id="gradientOn"><span id="gradientLabel"></span></label><input type="color" id="prefsGradient" aria-labelledby="gradientLabel"></div>
+      <label><span id="rimLabel"></span><input id="prefsRim" type="number" min="0" max="8" step="1"></label>
+      <div class="gradientField"><label><input type="checkbox" id="middleOn"><span id="middleLabel"></span></label><input type="color" id="prefsMiddle" aria-labelledby="middleLabel"></div>
+      <label><input type="checkbox" id="countOn"><span id="countLabel"></span></label>
+      <label><input type="checkbox" id="alternateOn"><span id="alternateLabel"></span></label>
     </div>
+    <label class="anchorPref"><span id="fontLabel"></span><input id="prefsFont" maxlength="100" type="text" dir="ltr"></label>
   </details>
   <div class="flex prefsDictRow">
     <label for="prefsDictionary" id="prefsDictLabel"></label>

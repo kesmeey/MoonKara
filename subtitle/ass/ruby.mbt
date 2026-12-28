@@ -4,9 +4,10 @@
 pub fn ruby(
   text : String,
   dict : Map[String, String],
+  pins~ : Array[@reading.Pin] = [],
 ) -> Array[@reading.Segment] {
   let result : Array[@reading.Segment] = []
-  for part in @reading.analyze(text, dict) {
+  for part in @reading.analyze(text, dict, pins~) {
     // Matching kana is already visible in the lyrics. Treat half-width and
     // combining kana as their full-width equivalents for this check.
     if part.kana.is_empty() ||
@@ -100,13 +101,14 @@ fn guide_markup(
   settings : Style,
   dictionary : Map[String, String],
   id : String,
+  pins~ : Array[@reading.Pin] = [],
 ) -> String {
   if settings.guide is Off {
     return ""
   }
   let out = StringBuilder()
   let mode = if settings.guide is Ruby {
-    let parts = ruby(text, dictionary)
+    let parts = ruby(text, dictionary, pins~)
     if !parts.any(part => !part.kana.is_empty()) {
       return ""
     }
@@ -118,7 +120,7 @@ fn guide_markup(
   } else {
     settings.guide
   }
-  let guide = pronunciation(text, mode, dictionary)
+  let guide = pronunciation(text, mode, dictionary, pins~)
   if guide.is_empty() {
     return ""
   }

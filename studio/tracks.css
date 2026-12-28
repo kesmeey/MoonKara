@@ -45,7 +45,7 @@ button.danger{color:#ffaeb0}
 .extraCaption:is([data-anchor="1"],[data-anchor="4"],[data-anchor="7"]){text-align:left}
 .extraCaption:is([data-anchor="3"],[data-anchor="6"],[data-anchor="9"]){text-align:right}
 #scene[data-original=true] .extraCaption{font-size:calc(6.66667cqh * var(--scale));line-height:1.2}
-#picture :is(#captions,.extraCaption),#scene[data-original=true] #captions,#prefsSample>span{--ink:#0b081b;--b:calc(var(--border)*.68);--n:calc(-1*var(--b));filter:drop-shadow(var(--n) 0 0 var(--ink)) drop-shadow(var(--b) 0 0 var(--ink)) drop-shadow(0 var(--n) 0 var(--ink)) drop-shadow(0 var(--b) 0 var(--ink)) drop-shadow(var(--cast) var(--cast) var(--cast) #08051dce)}
+#picture :is(#captions,.extraCaption),#scene[data-original=true] #captions,#prefsSample>span{--ink:#0b081b;--b:calc(var(--border)*.68);--n:calc(-1*var(--b));filter:drop-shadow(var(--n) 0 0 var(--ink)) drop-shadow(var(--b) 0 0 var(--ink)) drop-shadow(0 var(--n) 0 var(--ink)) drop-shadow(0 var(--b) 0 var(--ink)) drop-shadow(var(--cast) var(--cast) var(--cast) #08051dce) var(--outside, )}
 ruby{ruby-position:over;ruby-align:center;line-height:1.5}
 ruby.under{ruby-position:under}
 rt{font-size:.50em;font-weight:600;line-height:1.15;color:var(--base)}

@@ -3,6 +3,7 @@ package "kesmeey/moonkara/workspace"
 
 import {
   "kesmeey/moonkara",
+  "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/subtitle/ass",
   "kesmeey/moonkara/ui",
 }
@@ -25,6 +26,7 @@ pub fn Mix::encode(Self) -> String
 
 pub(all) struct Session {
   song : @moonkara.Project
+  notes : @reading.Notes
   name : String
   plain : String
   readings : String

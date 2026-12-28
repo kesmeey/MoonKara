@@ -1,5 +1,6 @@
 ///|
 priv struct Snapshot {
+  notes : @reading.Notes
   song : @moonkara.Project
   name : String
   row : Int32
@@ -70,6 +71,8 @@ fn Studio::play_label(self : Studio) -> Unit {
 
 ///|
 fn Studio::labels(self : Studio) -> Unit {
+  self.line_tool_labels()
+  self.output_labels()
   self.track_labels()
   self.find_labels()
   self.review_labels()
@@ -184,6 +187,7 @@ fn Studio::display_times(self : Studio) -> Unit {
 fn Studio::editor(self : Studio) -> Unit {
   let v = self.view
   let cue = v.song.cues[v.row]
+  self.line_tool_labels()
   select_item("lines", v.row)
   disable("prev", v.row == 0)
   disable("next", v.row + 1 == v.song.cues.length())
@@ -221,7 +225,6 @@ fn Studio::editor(self : Studio) -> Unit {
 fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
   let t = ms.max(0).min(self.duration)
   let v = self.view
-  let active = []
   let mut row = -1
   for i, cue in v.song.cues {
     if cue.start_ms > t {
@@ -231,7 +234,6 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
       if row < 0 || i == v.row {
         row = i
       }
-      active.push(styled_caption(cue, t, self.guides[i], self.settings))
     }
   }
   self.view = { ..v, ms: t, }
@@ -253,12 +255,13 @@ fn Studio::position(self : Studio, ms : Int32, follow~ : Bool) -> Unit {
   markup(
     "captions",
     if self.mixer.current().track.visible {
-      active.join("<br>")
+      visible_lines(v.song, t, self.guides, self.settings)
     } else {
       ""
     },
   )
   self.companion_captions(t)
+  self.show_countdown(t)
   text("current", clock(t))
   progress(t, self.duration)
   self.sync_video()
@@ -270,7 +273,7 @@ fn Studio::redraw(self : Studio) -> Unit {
   let v = self.view
   self.refresh_review()
   let s = self.settings
-  self.guides = v.song.cues.map(c => prepare_guide(c.text, s, self.dictionary))
+  self.guides = guides_for(v.song, s, self.dictionary, v.notes)
   self.keep_track()
   attr("captions", "style", caption_style(s))
   let count = v.song.cues.length()
@@ -290,9 +293,10 @@ fn Studio::redraw(self : Studio) -> Unit {
   let mut duration = 1
   for i, cue in v.song.cues {
     duration = duration.max(cue.end_ms)
+    let lock = if v.notes.locked.contains(i) { " ◆" } else { "" }
     let flag = if self.review.by_line.contains(i) { " flagged" } else { "" }
     out.write_string(
-      "<button class=\"line\{flag}\" data-i=\"\{i}\"><span class=\"time\">\{clock(cue.start_ms)}</span><span class=\"word\">\{escape_text(cue.text)}</span></button>",
+      "<button class=\"line\{flag}\" data-i=\"\{i}\"><span class=\"time\">\{clock(cue.start_ms)}\{lock}</span><span class=\"word\">\{escape_text(cue.text)}</span></button>",
     )
   }
   markup("lines", out.to_string())

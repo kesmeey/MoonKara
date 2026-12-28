@@ -21,8 +21,8 @@ fn header(tracks : Array[Track]) -> String {
     let settings = track.settings
     let id = suffix(i)
     let template =
-      $|Style: Default\{id},Noto Sans CJK JP,\{settings.size},\{bgr(settings.base)},\{bgr(settings.base)},&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,\{settings.outline},\{settings.shadow},\{settings.anchor},80,80,72,1
-      $|Style: Karaoke\{id},Noto Sans CJK JP,\{settings.size},\{bgr(settings.accent)},\{bgr(settings.base)},&H0019110F,&H80000000,-1,0,0,0,100,100,0,0,1,\{settings.outline},\{settings.shadow},\{settings.anchor},80,80,72,1
+      $|Style: Default\{id},\{settings.font},\{settings.size},\{bgr(settings.base)},\{bgr(settings.base)},&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,\{settings.outline},\{settings.shadow},\{settings.anchor},80,80,72,1
+      $|Style: Karaoke\{id},\{settings.font},\{settings.size},\{bgr(settings.accent)},\{bgr(settings.base)},&H0019110F,&H80000000,-1,0,0,0,100,100,0,0,1,\{settings.outline},\{settings.shadow},\{settings.anchor},80,80,72,1
     styles.write_string(template)
     styles.write_char('\n')
   }
@@ -126,7 +126,10 @@ pub fn render(
 ///|
 /// Write one script with independent style names for every visible track.
 /// No position tags are necessary. The player can resolve collisions.
-pub fn render_tracks(tracks : Array[Track]) -> String {
+pub fn render_tracks(
+  tracks : Array[Track],
+  notes~ : Array[@reading.Notes] = [],
+) -> String {
   if tracks.is_empty() {
     return render([])
   }
@@ -134,33 +137,111 @@ pub fn render_tracks(tracks : Array[Track]) -> String {
   out.write_string(header(tracks))
   out.write_char('\n')
   for i, track in tracks {
-    render_track(out, track, suffix(i))
+    render_track(
+      out,
+      track,
+      suffix(i),
+      notes.get(i).unwrap_or(@reading.empty_notes()),
+    )
   }
   out.to_string()
 }
 
 ///|
-fn render_track(out : StringBuilder, track : Track, id : String) -> Unit {
+/// Display the next line up to two seconds early, never across the
+/// preceding lyric occupying the same lane.
+pub fn display_start(
+  cues : Array[@timeline.Cue],
+  row : Int32,
+  settings : Style,
+) -> Int32 {
+  let cue = cues[row]
+  if !settings.alternate || row == 0 || cue.marks.is_empty() {
+    return cue.start_ms
+  }
+  let prev = cues[row - 1]
+  (cue.start_ms - 2000).max(prev.start_ms).min(cue.start_ms)
+}
+
+///|
+pub fn count_start(cues : Array[@timeline.Cue], row : Int32) -> Int32? {
+  let cue = cues[row]
+  let at = if cue.marks.is_empty() {
+    cue.start_ms
+  } else {
+    cue.marks[0].start_ms
+  }
+  guard at >= 2000 && (row == 0 || cues[row - 1].end_ms <= at - 2000) else {
+    return None
+  }
+  Some(at - 2000)
+}
+
+///|
+fn render_track(
+  out : StringBuilder,
+  track : Track,
+  id : String,
+  notes : @reading.Notes,
+) -> Unit {
   let { cues, settings, dictionary, } = track
-  for cue in cues {
-    let start = centiseconds(cue.start_ms)
+  for row, cue in cues {
+    if settings.countdown && count_start(cues, row) is Some(begin) {
+      for k in 0..<4 {
+        let at = centiseconds(begin + k * 500)
+        let dots = ["● ● ● ●", "● ● ●", "● ●", "●"][k]
+        out.write_string(
+          "Dialogue: 2,\{stamp(at)},\{stamp(at+50)},Default\{id},,0,0,0,,{\\an5\\pos(960,540)\\fs48\\1c\{bgr(settings.accent)}&}\{dots}\n",
+        )
+      }
+    }
+    let pins = notes.on_line(row)
+    let start = centiseconds(display_start(cues, row, settings))
     let end = centiseconds(cue.end_ms).max(start + 1)
     let style = if cue.marks.is_empty() {
       "Default" + id
     } else {
       "Karaoke" + id
     }
-    out.write_string(
-      "Dialogue: 0,\{stamp(start)},\{stamp(end)},\{style},,0,0,0,,",
-    )
+    let target = out
+    let out = StringBuilder()
+    if settings.alternate {
+      let x = [80, 960, 1840][(settings.anchor - 1) % 3]
+      let gap = settings.size *
+        (if settings.guide is Dual {
+          26
+        } else if settings.guide is Off {
+          15
+        } else {
+          21
+        }) /
+        10 +
+        16
+      let lane = row % 2
+      let y = if settings.anchor <= 3 {
+        1008 - (1 - lane) * gap
+      } else if settings.anchor <= 6 {
+        540 + (2 * lane - 1) * gap / 2
+      } else {
+        72 + lane * gap
+      }
+      out.write_string("{\\pos(\{x},\{y})}")
+    }
+    let prefix = "\{stamp(start)},\{stamp(end)},\{style},,0,0,0,,"
     if settings.fade > 0 {
       // A centisecond is 10 ms. Clip each end to half the displayed
       // duration, avoiding overflow for unusually long cues.
       let fade = settings.fade.min((end - start).min(200) * 5)
       out.write_string("{\\fad(\{fade},\{fade})}")
     }
-    let guide = guide_markup(cue.text, settings, dictionary, id)
-    if !guide.is_empty() && settings.placement is Above {
+    let dual = settings.guide is Dual
+    let ruby_style = if dual {
+      { ..settings, guide: Ruby, placement: Above, }
+    } else {
+      settings
+    }
+    let guide = guide_markup(cue.text, ruby_style, dictionary, id, pins~)
+    if !guide.is_empty() && (dual || settings.placement is Above) {
       out.write_string(guide)
       out.write_string("\\N{\\r\{style}}")
     }
@@ -193,14 +274,37 @@ fn render_track(out : StringBuilder, track : Track, id : String) -> Unit {
         cursor = next
       }
     }
-    if !guide.is_empty() && settings.placement is Below {
+    let below = if dual {
+      guide_markup(
+        cue.text,
+        { ..settings, guide: Romaji, placement: Below, },
+        dictionary,
+        id,
+        pins~,
+      )
+    } else if settings.placement is Below {
+      guide
+    } else {
+      ""
+    }
+    if !below.is_empty() {
       // The final syllable must not stretch into the pronunciation line.
       if !cue.marks.is_empty() && !(settings.effect is Focus) {
         out.write_string("{\\k0}")
       }
       out.write_string("\\N")
-      out.write_string(guide)
+      out.write_string(below)
     }
-    out.write_char('\n')
+    let line = out.to_string()
+    let layer = if settings.rim > 0 { 1 } else { 0 }
+    if settings.rim > 0 {
+      let stroke = "\\bord\{settings.rim+settings.outline}\\3c&H00FFF3DA&\\shad0"
+      let under = line.replace_all(
+        old="\\r\{style}",
+        new="\\r\{style}\{stroke}",
+      )
+      target.write_string("Dialogue: 0,\{prefix}{\{stroke}}\{under}\n")
+    }
+    target.write_string("Dialogue: \{layer},\{prefix}\{line}\n")
   }
 }

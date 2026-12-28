@@ -9,9 +9,9 @@ fn Studio::range_labels(self : Studio) -> Unit {
   text(
     "rangeGuide",
     l.pick(
-      "仅替换所选行的时间和分词。请包含完整演唱片段，确认后可一次撤销。",
-      "指定した行の時刻と区切りのみ更新します。歌声全体を含めてください。一度で元に戻せます。",
-      "Include each phrase in full. Only timing and word breaks in these lines will change. Undo restores the selection.",
+      "选区内已锁定的行保持不变。请包含完整演唱片段，确认后可一次撤销。",
+      "ロックされた行は変更しません。歌声全体を含めてください。一度で元に戻せます。",
+      "Include each phrase in full. Locked lines stay unchanged. Undo restores the selection.",
     ),
   )
   text("firstLabel", l.pick("起始行", "開始行", "First line"))
@@ -32,6 +32,11 @@ fn Studio::range_labels(self : Studio) -> Unit {
 fn Studio::range_reason(self : Studio, code : String) -> String {
   let l = self.locale
   match code {
+    "locked" =>
+      l.pick(
+        "选区包含锁定行，请缩小选区或解锁。", "ロックされた行を除外するか解除してください。",
+        "Exclude locked lines or unlock them first.",
+      )
     "invalid_rows" =>
       l.pick(
         "请按顺序填写有效行号。", "行番号を順番に指定してください。",
@@ -176,13 +181,14 @@ fn Studio::start_range(self : Studio) -> Unit {
   let start = integer("rangeFrom")
   let end = integer("rangeUntil")
   let plan = match
-    self.view.song.plan_realign(
+    self.view.song.plan_blocks(
       first,
       last,
       start,
       end,
       self.duration,
       self.dictionary,
+      notes=self.view.notes,
       singing=self.singing,
     ) {
     Err(err) => {
@@ -202,10 +208,19 @@ fn Studio::start_range(self : Studio) -> Unit {
       match plan.finish() {
         Err(err) => self.range_error(err)
         Ok(song) => {
-          let evidence = self.review.weak.filter(p => p.0 < first || p.0 > last)
+          let evidence = self.review.weak.filter(p => {
+            p.0 < first || p.0 > last || self.view.notes.locked.contains(p.0)
+          })
           for p in plan.weak_marks() {
             evidence.push(p)
           }
+          let (song, _) = song.repair_phrases(
+            evidence,
+            self.view.notes,
+            self.wav,
+            first~,
+            last~,
+          )
           self.busy = false
           self.replace(
             {
