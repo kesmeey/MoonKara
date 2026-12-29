@@ -56,13 +56,13 @@ jobs:
           run_cli convert _build/normalized.lrc _build/roundtrip.ass
           cmp _build/karaoke.ass _build/roundtrip.ass
           run_cli guide examples/hoshi.kara.lrc _build/read.ass hira
-          grep -Fq 'よぞらにちいさなほしひとつ' _build/read.ass
+          sed -E 's/\{[^}]*\}//g' _build/read.ass | grep -Fq 'よぞらにちいさなほしひとつ'
           run_cli guide examples/hoshi.kara.lrc _build/ruby.ass ruby
-          grep -Fq 'よぞら' _build/ruby.ass
+          sed -E 's/\{[^}]*\}//g' _build/ruby.ass | grep -Fq 'よぞら'
           run_cli render examples/hoshi-duet.moonkara.json _build/duet.ass
           test "$(grep -c '^Dialogue:' _build/duet.ass)" = 8
           grep -Fq '\fad(150,150)' _build/duet.ass
-          grep -Fq 'よぞら' _build/duet.ass
+          sed -E 's/\{[^}]*\}//g' _build/duet.ass | grep -Fq 'よぞら'
           grep -Fq ',Karaoke2,,0,0,0,,{\k16}' _build/duet.ass
           grep -Fq '星がまたひとつ' _build/duet.ass
           run_cli check examples/ramune/ramune.kara.lrc

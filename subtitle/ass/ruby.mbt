@@ -49,44 +49,6 @@ pub fn ruby(
 }
 
 ///|
-/// ASS has no native ruby markup. For each annotation, fit a half-height run
-/// into the same number of ideographic cells as its surface. Transparent
-/// glyphs in gaps reserve the actual advances of kana and punctuation. The
-/// default proportional Latin face uses the surface advance, not its letter count. Keeping
-/// both bands in one event preserves the player's anchors and karaoke clock.
-fn ruby_markup(
-  out : StringBuilder,
-  parts : Array[@reading.Segment],
-  settings : Style,
-  bold : Bool,
-) -> Unit {
-  let base = bgr(settings.base)
-  out.write_string(
-    "{\\fscy50\\bord\{settings.outline/2}\\shad\{settings.shadow/2}\\1c\{base}&\\2c\{base}&}",
-  )
-  for part in parts {
-    if part.kana.is_empty() {
-      out.write_string("{\\alpha&HFF&\\fscx100}")
-      write_text(out, part.text)
-      continue
-    }
-    let width = advance(part.text, bold)
-    let count = part.kana.char_length()
-    let scale = (width / count).min(500)
-    let space = (width - scale * count) / 2
-    let pad = if space > 0 {
-      "{\\alpha&HFF&\\fscx\{scale_string(space)}}　"
-    } else {
-      ""
-    }
-    out.write_string(pad)
-    out.write_string("{\\alpha&H00&\\fscx\{scale_string(scale)}}")
-    write_text(out, part.kana)
-    out.write_string(pad)
-  }
-}
-
-///|
 /// Avoid misleading placements when a line would wrap or require severely
 /// compressed type. These cases still get a conventional full-line guide.
 pub fn ruby_fits(
@@ -103,40 +65,110 @@ pub fn ruby_fits(
 }
 
 ///|
+/// libass positions a karaoke run at an absolute centisecond offset
+/// with \kt. Explicit offsets keep hidden padding and the two text bands
+/// from advancing each other's clocks.
+fn ink_markup(
+  out : StringBuilder,
+  run : ReadingRun,
+  settings : Style,
+  start : Int32,
+  count : Int32,
+) -> Unit {
+  if run.ink.is_empty() {
+    write_text(out, run.kana)
+    return
+  }
+  for ink in run.ink {
+    let begin = (centiseconds(ink.start_ms) - start).max(0)
+    let end = centiseconds(ink.end_ms) - start
+    let color = accent_at(settings, ink.unit, count)
+    let base = bgr(settings.base)
+    out.write_char('{')
+    match settings.effect {
+      Sweep | Step => {
+        let tag = if settings.effect is Sweep { "kf" } else { "k" }
+        out.write_string(
+          "\\1c\{bgr(color)}&\\2c\{base}&\\kt\{begin}\\\{tag}\{(end-begin).max(0)}",
+        )
+      }
+      Focus => focus_color(out, settings, color, begin, end, reading=true)
+    }
+    out.write_char('}')
+    write_text(out, ink.text)
+  }
+}
+
+///|
+fn pad_reading(out : StringBuilder, width : Int32, clocked : Bool) -> Unit {
+  if width <= 0 {
+    return
+  }
+  let stop = if clocked { "\\k0" } else { "" }
+  out.write_string("{\{stop}\\alpha&HFF&\\fsp0\\fscx\{scale_string(width)}}　")
+}
+
+///|
+fn ruby_markup(
+  out : StringBuilder,
+  line : ReadingLine,
+  settings : Style,
+  start : Int32,
+  count : Int32,
+) -> Unit {
+  let clocked = count > 0 && !(settings.effect is Focus)
+  out.write_string(
+    "{\\fscy50\\bord\{settings.outline/2}\\shad\{settings.shadow/2}}",
+  )
+  let mut pos = 0
+  for run in line.runs {
+    if run.kana.is_empty() {
+      continue
+    }
+    pad_reading(out, run.left - pos, clocked)
+    // libass scales letter spacing with fscx. Budget it within the
+    // reading's advance so it cannot push the following word sideways.
+    let tracked = run.kana.char_length() > 1
+    let spacing = if tracked { settings.size * 8 / 14 } else { 0 }
+    let scale = if tracked {
+      (run.scale * 1000 + 540) / 1080
+    } else {
+      run.scale
+    }
+    out.write_string(
+      "{\\alpha&H00&\\fsp\{scale_string(spacing)}\\fscx\{scale_string(scale)}}",
+    )
+    ink_markup(out, run, settings, start, count)
+    pos = run.left + run.scale * run.kana.char_length()
+  }
+  pad_reading(out, line.width - pos, clocked)
+}
+
+///|
 fn guide_markup(
-  text : String,
+  cue : @timeline.Cue,
   settings : Style,
   dictionary : Map[String, String],
   id : String,
+  start : Int32,
   pins~ : Array[@reading.Pin] = [],
 ) -> String {
   if settings.guide is Off {
     return ""
   }
   let out = StringBuilder()
-  let mode = if settings.guide is Ruby {
-    let parts = ruby(text, dictionary, pins~)
-    if !parts.any(part => !part.kana.is_empty()) {
-      return ""
-    }
-    let bold = id.has_prefix("Karaoke")
-    let measured = settings.font.to_lower() == "noto sans cjk jp"
-    let unknown = !measured &&
-      parts.any(p => {
-        !p.kana.is_empty() && p.text.iter().any(c => c.is_ascii_alphabetic())
-      })
-    if !unknown &&
-      ruby_fits(text, parts, settings.size) &&
-      parts.all(p => p.kana.char_length() * 190 <= advance(p.text, bold)) {
-      ruby_markup(out, parts, settings, bold)
-      return out.to_string()
-    }
-    Hiragana
-  } else {
-    settings.guide
+  let line = reading_line(cue, settings, dictionary, pins~)
+  let count = cue.marks.length()
+  if line.inline {
+    ruby_markup(out, line, settings, start, count)
+    return out.to_string()
   }
-  let guide = pronunciation(text, mode, dictionary, pins~)
-  if guide.is_empty() {
+  let roman = if settings.guide is Romaji {
+    pronunciation(cue.text, Romaji, dictionary, pins~)
+  } else {
+    ""
+  }
+  if line.runs.is_empty() && roman.is_empty() {
     return ""
   }
   let border = settings.outline / 2
@@ -148,6 +180,12 @@ fn guide_markup(
     Below =>
       out.write_string("{\\rDefault\{id}\\fs\{settings.size/2}\\bord\{border}}")
   }
-  write_text(out, guide)
+  if !roman.is_empty() {
+    write_text(out, roman)
+  } else {
+    for run in line.runs {
+      ink_markup(out, run, settings, start, count)
+    }
+  }
   out.to_string()
 }

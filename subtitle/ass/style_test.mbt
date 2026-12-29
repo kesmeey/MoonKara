@@ -16,12 +16,13 @@ test "style limits prevent inserting subtitle fields, colors use BGR" {
     },
   ]
   let content = @ass.render(cues, settings=s)
+  assert_true(content.contains("\\kt5\\kf115}よぞ"))
   assert_true(
     content.contains("Karaoke,Noto Sans CJK JP,96,&H00BC3A12,&H004499FF,"),
   )
   assert_true(
     content.contains(
-      "よぞら\\N{\\rKaraoke}{\\k5}\u{200B}{\\kf115}夜{\\kf80}空",
+      "\\kt120\\kf80}ら\\N{\\rKaraoke\\kt0}{\\k5}\u{200B}{\\kf115}夜{\\kf80}空",
     ),
   )
 }
@@ -87,7 +88,7 @@ test "presets keep old defaults and separate timing from appearance" {
   let step = @ass.render(cues, settings=@ass.preset(Sakura))
   assert_true(
     step.contains(
-      "ほしのかえりみち\\N{\\rKaraoke}{\\k50}\u{200B}{\\k100}星{\\k101}の{\\k100}帰り道",
+      "\\kt251\\k100}かえりみち\\N{\\rKaraoke\\kt0}{\\k50}\u{200B}{\\k100}星{\\k101}の{\\k100}帰り道",
     ),
   )
   assert_false(step.contains("\\kf"))
@@ -168,9 +169,9 @@ test "guide below stops sweep, stays literal, and does not create timing" {
   let settings = @ass.defaults(guide=Katakana, placement=Below)
   let timed = @ass.render(phrase_with_delay(), settings~)
   assert_true(
-    timed.has_suffix(
-      "{\\kf100}帰り道{\\k0}\\N{\\rDefault\\fs36\\bord2}ホシノカエリミチ\n",
-    ),
+    timed.contains("{\\kf100}帰り道{\\k0}\\N{\\rDefault\\fs36\\bord2}") &&
+    timed.contains("\\kt50\\kf100}ホシ") &&
+    timed.has_suffix("\\kt251\\kf100}カエリミチ\n"),
   )
   let plain : Array[@timeline.Cue] = [
     { start_ms: 0, end_ms: 3000, text: "星{\\k10}", marks: [], },

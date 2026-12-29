@@ -91,14 +91,27 @@ fn focus_tag(
   begin_cs : Int32,
   end_cs : Int32,
 ) -> Unit {
+  out.write_string("{\\rKaraoke\{id}")
+  focus_color(out, settings, color, begin_cs, end_cs)
+  out.write_char('}')
+}
+
+///|
+fn focus_color(
+  out : StringBuilder,
+  settings : Style,
+  color : String,
+  begin_cs : Int32,
+  end_cs : Int32,
+  reading~ : Bool = false,
+) -> Unit {
   let from = begin_cs.min(214748364) * 10
   let until = end_cs.min(214748364) * 10
   let base = bgr(settings.base)
   let accent = bgr(color)
-  out.write_string("{\\rKaraoke\{id}")
-  if from > 0 || until == from {
+  if from > 0 || until <= from {
     out.write_string("\\1c\{base}&")
-  } else if color != settings.accent {
+  } else if reading || color != settings.accent {
     out.write_string("\\1c\{accent}&")
   }
   if until > from {
@@ -107,7 +120,6 @@ fn focus_tag(
     }
     out.write_string("\\t(\{until-1},\{until},\\1c\{base}&)")
   }
-  out.write_char('}')
 }
 
 ///|
@@ -240,10 +252,17 @@ fn render_track(
     } else {
       settings
     }
-    let guide = guide_markup(cue.text, ruby_style, dictionary, id, pins~)
+    let guide = guide_markup(cue, ruby_style, dictionary, id, start, pins~)
     if !guide.is_empty() && (dual || settings.placement is Above) {
       out.write_string(guide)
-      out.write_string("\\N{\\r\{style}}")
+      let restart = if !cue.marks.is_empty() &&
+        !(settings.effect is Focus) &&
+        !(settings.guide is Romaji) {
+        "\\kt0"
+      } else {
+        ""
+      }
+      out.write_string("\\N{\\r\{style}\{restart}}")
     }
     if cue.marks.is_empty() {
       write_text(out, cue.text)
@@ -276,10 +295,11 @@ fn render_track(
     }
     let below = if dual {
       guide_markup(
-        cue.text,
+        cue,
         { ..settings, guide: Romaji, placement: Below, },
         dictionary,
         id,
+        start,
         pins~,
       )
     } else if settings.placement is Below {
