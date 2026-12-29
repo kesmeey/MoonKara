@@ -1,0 +1,42 @@
+<dialog id="liveDialog" aria-labelledby="liveTitle">
+  <header class="flex"><div><span class="liveKicker"><i></i> LIVE</span><h2 id="liveTitle"></h2></div><button class="icon" id="liveClose">×</button></header>
+  <div class="liveBody">
+    <div id="liveSources">
+      <div class="liveCard"><b id="liveMixLabel"></b><strong id="liveMixName"></strong><button id="liveMixPlay" class="sub"></button></div>
+      <div class="liveCard"><b id="liveVoiceLabel"></b><strong id="liveVoiceName"></strong>
+        <div class="inline"><button class="sub" id="liveVoicePlay"></button><button id="liveSeparate" class="sub"></button><button class="sub" id="liveLoadVoice"></button></div>
+        <input type="file" hidden id="liveVoiceFile" accept=".wav,audio/wav">
+      </div>
+    </div>
+    <div class="liveStrip">
+      <label><span id="liveStrengthLabel"></span><input id="liveStrength" type="range" min="0" max="100" step="5" value="0"><output id="livePercent">0%</output></label>
+      <div class="inline"><button id="liveScan"></button><button id="liveDryPlay" hidden></button><button id="liveDrySave" hidden></button></div>
+    </div>
+    <div class="liveStrip liveModels">
+      <input type="file" hidden id="liveModelFile" accept=".onnx">
+      <button id="liveModel"></button>
+      <select id="liveScope"><option value="all" id="liveAll"></option><option value="one" id="liveOne"></option></select>
+      <label><input type="checkbox" id="liveRedo"><span id="liveRedoLabel"></span></label>
+      <button class="primary" id="liveRun"></button>
+    </div>
+    <div class="liveStrip">
+      <small id="liveHint"></small>
+      <button id="liveCancel" hidden></button>
+    </div>
+    <progress id="liveProgress" hidden></progress>
+    <p id="liveStatus" role="status"></p>
+    <nav class="inline" id="liveTabs" aria-label="Live">
+      <button id="liveTimingTab"></button><button id="liveTailsTab"></button><button id="liveEventsTab"></button>
+    </nav>
+    <div class="liveStrip" id="liveFilters">
+      <label><input type="checkbox" id="liveFlagged"><span id="liveFlaggedLabel"></span></label>
+      <label><span id="liveThresholdLabel"></span><select id="liveThreshold"><option value="100">100 ms</option><option selected value="200">200 ms</option><option value="300">300 ms</option><option value="500">500 ms</option></select></label>
+    </div>
+    <div id="liveSummary"></div>
+    <div id="liveList"></div>
+  </div>
+  <footer class="flex">
+    <div class="inline"><button id="liveStop" hidden></button><button id="liveSave"></button><button id="liveCompareSave" hidden></button></div>
+    <button class="primary" id="liveApply"></button>
+  </footer>
+</dialog>

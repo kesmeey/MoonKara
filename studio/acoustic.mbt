@@ -25,11 +25,13 @@ extern "js" fn launch(
 ) -> Unit =
   #| (loading, done) => {
   #|   const panel = document.getElementById("speech");
-  #|   const input = document.getElementById("modelFile");
+  #|   const live = document.getElementById("liveDialog");
+  #|   const owner = live.open ? live : panel;
+  #|   const input = document.getElementById(live.open ? "liveModelFile" : "modelFile");
   #|   input.value = "";
   #|   input.onchange = () => {
   #|     const model = input.files[0];
-  #|     if (!model || !panel.open) return;
+  #|     if (!model || !owner.open) return;
   #|     if (![356148324,355292182].includes(model.size)) { done("model_hash",false); return; }
   #|     loading();
   #|     try {
@@ -41,7 +43,7 @@ extern "js" fn launch(
   #|       worker.onerror = () => { if (panel.engine === worker) done("model_load",false); };
   #|       worker.onmessage = ({data}) => {
   #|         URL.revokeObjectURL(url);
-  #|         if (panel.open && panel.engine === worker) done(data.ready ? "" : data.error, !!data.singing);
+  #|         if (owner.open && panel.engine === worker) done(data.ready ? "" : data.error, !!data.singing);
   #|       };
   #|       const runtime = atob(payload("ort-runtime"));
   #|       const raw = atob(payload("ort-wasm"));
@@ -61,10 +63,12 @@ extern "js" fn infer(
 ) -> Unit =
   #| (samples, done) => {
   #|   const panel = document.getElementById("speech");
+  #|   const live = document.getElementById("liveDialog");
+  #|   const owner = live.open ? live : panel;
   #|   const worker = panel.engine;
   #|   const audio = Float32Array.from(samples);
   #|   worker.onerror = () => { if (panel.engine === worker) done([]); };
-  #|   worker.onmessage = ({data}) => { if (panel.open && panel.engine === worker) done(data.output ?? []); };
+  #|   worker.onmessage = ({data}) => { if (owner.open && panel.engine === worker) done(data.output ?? []); };
   #|   worker.postMessage({audio}, [audio.buffer]);
   #| }
 

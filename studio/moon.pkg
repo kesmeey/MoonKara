@@ -1,6 +1,8 @@
 import {
   "moonbitlang/core/encoding/utf8",
   "kesmeey/moonkara",
+  "kesmeey/moonkara/live",
+  "moonbitlang/core/json",
   "kesmeey/moonkara/audio",
   "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/lyrics/units",

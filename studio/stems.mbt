@@ -235,6 +235,7 @@ fn Studio::wire_stems(self : Studio) -> Unit {
       fn(voice, backing) {
         terminate_split()
         cache = Some({ source, name, voice, backing, })
+        self.live.set_sources(source, name, Some(voice), "vocals.wav")
         self.split_ready(true)
       },
     )
@@ -272,6 +273,7 @@ fn Studio::wire_stems(self : Studio) -> Unit {
       self.load_wave(c.name, c.source)
     }
     cache = None
+    self.live.clear_live()
     self.split_ready(false)
   })
 }

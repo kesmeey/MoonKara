@@ -1,0 +1,54 @@
+#liveOpen{color:#b1f1de;border-color:#46635f;background:#202e32}
+#liveOpen i,.liveKicker i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#7ce8c6}
+#liveDialog{padding:0;width:min(860px,95vw);max-height:93vh;max-height:93dvh;overflow:hidden}
+#liveDialog[open]{display:flex;flex-direction:column}
+#liveDialog header,#liveDialog footer{position:static;padding:13px 21px;background:#20202f;border:0;flex-shrink:0;flex-wrap:wrap;gap:6px}
+#liveDialog header>div,.liveKicker{display:flex;align-items:center;gap:12px}
+#liveDialog h2{margin:0;font-size:18px}
+.liveKicker{color:#94efd0;letter-spacing:.1em;font-size:12px;font-weight:700;gap:5px}
+#liveDialog button,#liveDialog select{font-size:13px;height:34px;padding:0 11px}
+#liveDialog .sub{padding:0 5px;height:27px}
+.liveBody{padding:15px 21px;overflow:auto;scrollbar-width:thin;min-height:210px}
+#liveSources{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.liveCard{background:#191928;border:1px solid #3e3c53;border-radius:12px;display:grid;gap:5px;min-width:0;padding:10px 13px;justify-items:start}
+.liveCard strong{font-size:14px;overflow-wrap:anywhere;max-width:100%}
+.liveCard b{color:#ffda84;font-size:12px}.liveCard:last-child b{color:#83ebd3}
+.liveStrip,.liveProposal{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:11px}
+#liveDialog input{accent-color:var(--soft)}
+#liveStrength{width:min(130px,30vw)}
+#livePercent{width:40px;color:#f3efff;font-variant-numeric:tabular-nums}
+#liveHint{flex:1;line-height:1.55;min-width:190px}
+#liveDialog input[type=checkbox]{margin:0;width:15px;height:15px}
+#liveDialog label{line-height:1.4}
+#liveStatus{font-size:13px;white-space:pre-wrap;color:#ffdc91;margin:9px 0 0;overflow-wrap:anywhere}
+#liveProgress{width:100%;height:6px;accent-color:#90e3cb}
+#liveTabs{border-bottom:1px solid #434054;margin-top:8px;gap:7px}
+#liveTabs button{border:none;border-radius:0;background:none;color:#b2b0c3;border-bottom:2px solid transparent}
+#liveTabs [aria-pressed=true]{border-color:#b6a0ff;color:#e7ddff}
+#liveSummary{font-size:13px;line-height:1.6;color:#c7c6db;padding:10px 0}
+.liveProposal{margin:0;border-top:1px solid #313043;padding:11px 0;font-size:14px}
+.liveProposal small{display:block;margin-top:4px;line-height:1.5;color:#b0b1cb}
+.liveProposal.flag small,.liveProposal .delta{color:#ffd588}
+.liveProposal .liveText{flex:1;min-width:min(220px,100%);overflow-wrap:anywhere}
+.liveProposal .liveText b{color:#bbb4e0;font-variant-numeric:tabular-nums;font-size:12px}
+.liveProposal .inline{gap:6px}
+.liveProposal details{width:100%;font-size:13px;line-height:1.6}
+.liveProposal summary{cursor:pointer;color:#bdb6e6}
+.liveProposal table{width:100%;border-collapse:collapse;margin-top:5px;color:#d9d7ef;font-variant-numeric:tabular-nums}
+.liveProposal td,.liveProposal th{padding:4px;text-align:left;border-bottom:1px solid #363347;overflow-wrap:anywhere}
+.liveProposal td:first-child{max-width:130px}
+.liveProposal button[aria-pressed=true]{color:#c6fbe8;background:#213937;border-color:#4c8b77}
+#liveList{max-height:min(37vh,450px);overflow:auto;padding-right:5px;scrollbar-width:thin}
+#liveDialog .liveEmpty{color:#9391ac;font-size:14px;text-align:center;padding:16px 5px}
+@media(max-width:620px){
+  #liveDialog[open]{overflow:auto;display:block}
+  #liveDialog .liveBody{padding:9px 13px;overflow:visible}
+  #liveDialog header,#liveDialog footer{padding:11px 12px}
+  #liveDialog button,#liveDialog select{padding:0 8px;font-size:12px}
+  #liveDialog h2{font-size:16px}
+  .liveCard{padding:8px}.liveCard strong{font-size:12px}
+  #liveList{max-height:none}
+  .liveModels{justify-content:start}
+  #liveDialog footer{position:sticky;bottom:0}
+  .liveProposal td,.liveProposal th{font-size:11px;padding:3px 1px}
+}

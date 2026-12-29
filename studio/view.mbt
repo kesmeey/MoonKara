@@ -10,6 +10,7 @@ priv struct Snapshot {
 
 ///|
 priv struct Studio {
+  live : LiveDesk
   session : SessionState
   mixer : Mixer
   mut plain : String
@@ -73,6 +74,7 @@ fn Studio::play_label(self : Studio) -> Unit {
 fn Studio::labels(self : Studio) -> Unit {
   self.line_tool_labels()
   self.output_labels()
+  self.live_labels()
   self.track_labels()
   self.find_labels()
   self.review_labels()

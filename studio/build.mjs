@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 process.chdir(fileURLToPath(new URL("../", import.meta.url)));
-execFileSync("moon", ["build", "studio", "separation/worker", "--target", "js", "--release", "--deny-warn"], { stdio: "inherit" });
+execFileSync("moon", ["build", "studio", "separation/worker", "studio/analysis", "--target", "js", "--release", "--deny-warn"], { stdio: "inherit" });
 const read = path => readFileSync(path, "utf8");
 const dir = ".tools/acoustic/package/dist/";
 function verified(filename, expected) {
@@ -25,12 +25,14 @@ const runtime = bundled ? asset("ort.wasm.bundle.min.mjs", "e53392ea5f0e654acf18
 const wasm = bundled ? asset("ort-wasm-simd-threaded.wasm", "71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4") : "";
 const output = read("studio/index.html")
   .replace("<!--TIMELINE-->", () => read("studio/timeline.html"))
+  .replace("<!--LIVE-->", () => read("studio/live.html"))
   .replace("<!--STEMS-->", () => read("studio/stems.html"))
   .replace("<!--SESSION-->", () => read("studio/session.html"))
   .replace("<!--TOOLS-->", () => read("studio/tools.html"))
   .replace("<!--TRACKS-->", () => read("studio/tracks.html"))
   .replace("/*LEXICON*/", () => lexicon)
   .replace("/*LEX_LICENSE*/", () => license)
+  .replace("/*LIVE_WORKER*/", () => read("_build/js/release/build/studio/analysis/analysis.js").replace(/<\/script/gi, "<\\/script"))
   .replace("/*STEMS_WORKER*/", () => bundled ? read("_build/js/release/build/separation/worker/worker.js").replace(/<\/script/gi, "<\\/script") : "")
   .replace("<!--PROJECT_LICENSES-->", () =>
     "<!-- MoonKara\n" + read("LICENSE") + "\n\nMiliKara\n" + read("tools/windows/MiliKara.LICENSE.txt") + "\n-->")
@@ -39,7 +41,7 @@ const output = read("studio/index.html")
   .replace("/*RUNTIME*/", () => runtime)
   .replace("/*LOADER*/", () => loader)
   .replace("/*WASM*/", () => wasm)
-  .replace("/*STYLES*/", () => ["style", "preferences", "timeline", "stems", "session", "review", "preview", "tracks","tools"].map(name => read("studio/" + name + ".css")).join("\n"))
+  .replace("/*STYLES*/", () => ["style", "preferences", "timeline", "stems", "session", "review", "preview", "tracks","tools","live"].map(name => read("studio/" + name + ".css")).join("\n"))
   .replace("<!--PREFERENCES-->", () => read("studio/preferences.html"))
   .replace("<!--SCENE-->", () => read("studio/night.svg"))
   .replace("<!--EXAMPLE-->", () => read("examples/hoshi.kara.lrc").replace(/<\/script/gi, "<\\/script"))

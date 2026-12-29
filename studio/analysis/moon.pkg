@@ -1,0 +1,10 @@
+import {
+  "kesmeey/moonkara",
+  "kesmeey/moonkara/live",
+  "kesmeey/moonkara/dereverb",
+  "moonbitlang/core/json",
+}
+
+supported_targets = "-all+js"
+
+pkgtype(kind: "executable")

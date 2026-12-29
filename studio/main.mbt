@@ -388,6 +388,7 @@ fn Studio::wire(self : Studio) -> Unit {
   on("lrc", "click", fn() { save("MoonKara.lrc", self.view.song.to_lrc()) })
   self.wire_timeline()
   self.wire_stems()
+  self.wire_live()
 }
 
 ///|
@@ -407,6 +408,7 @@ fn main {
   let ms = first.start_ms + (1500).min(first.end_ms - first.start_ms - 1)
   let unit = (first.marks.count_if(m => m.start_ms <= ms) - 1).max(0)
   let app : Studio = {
+    live: live_desk(),
     mixer: { slots: [], active: 0, epoch: 0, },
     timing: timeline_state(),
     session: session_state(),

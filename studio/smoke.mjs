@@ -19,6 +19,10 @@ function exercise() {
     check(get("captions").textContent === "夜空に小さな星ひとつ", "preview");
     check(get("movie").hidden && get("movieToggle").hidden && get("picture").dataset.anchor === "2",
       "default backdrop and bottom center subtitles");
+    click("liveOpen");
+    check(get("liveDialog").open && get("liveRun").disabled && get("liveScan").disabled &&
+      get("live-worker").textContent.length>1000, "offline Live tools require audio");
+    click("liveClose");
     click("anchorToggle");
     check(!get("anchorGrid").hidden && get("anchorGrid").children.length === 9, "position picker");
     click("place7");

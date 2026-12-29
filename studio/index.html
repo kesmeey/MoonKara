@@ -55,6 +55,7 @@
     </div>
     <div class="audioTools">
       <button id="stems"><svg><use href="#sound"/></svg><span id="stemsText"></span></button>
+      <button id="liveOpen"><i></i><span id="liveText">Live</span></button>
       <button id="acoustic"><span id="acousticText"></span></button>
     </div>
   </section>
@@ -123,6 +124,7 @@
 <!--TOOLS-->
 <!--SESSION-->
 <!--STEMS-->
+<!--LIVE-->
 <dialog id="reviewDialog" aria-labelledby="reviewTitle">
   <div class="flex"><h2 id="reviewTitle"></h2><button class="icon" id="reviewClose">×</button></div>
   <p id="reviewGuide"></p>
@@ -193,6 +195,7 @@
 <script id="ort-loader" type="text/plain">/*LOADER*/</script>
 <script id="ort-wasm" type="text/plain">/*WASM*/</script>
 <script id="ort-worker" type="text/plain">/*WORKER*/</script>
+<script id="live-worker" type="text/plain">/*LIVE_WORKER*/</script>
 <script id="stems-worker" type="text/plain">/*STEMS_WORKER*/</script>
 <script id="example" type="text/plain"><!--EXAMPLE--></script>
 <script>/*PROGRAM*/</script>
