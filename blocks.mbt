@@ -26,31 +26,32 @@ pub fn Project::plan_blocks(
   }
   let jobs = []
   let mut i = first
-  for lock in notes.locked {
-    if lock < first || lock > last {
+  let mut a = start
+  for j in first..<=last {
+    let fixed = notes.locked.contains(j)
+    let stop = self.stops.get(j)
+    if !fixed && stop is None && j < last {
       continue
     }
-    if i < lock {
-      let a = if i == first {
-        start
+    let until = if fixed { j - 1 } else { j }
+    if i <= until {
+      let b = if fixed {
+        self.cues[j].start_ms.min(end)
       } else {
-        self.cues[i - 1].end_ms.max(start)
+        stop.unwrap_or(end).min(end)
       }
-      let b = self.cues[lock].start_ms.min(end)
       match
-        self.plan_realign(i, lock - 1, a, b, duration, words, singing~, notes~) {
+        self.plan_realign(i, until, a, b, duration, words, singing~, notes~) {
         Ok(plan) => jobs.push(plan)
         Err(error) => return Err(error)
       }
     }
-    i = lock + 1
-  }
-  if i <= last {
-    let a = if i == first { start } else { self.cues[i - 1].end_ms.max(start) }
-    match
-      self.plan_realign(i, last, a, end, duration, words, singing~, notes~) {
-      Ok(plan) => jobs.push(plan)
-      Err(error) => return Err(error)
+    i = j + 1
+    a = start.max(stop.unwrap_or(self.cues[j].end_ms))
+    // A release marker can precede a long instrumental. Do not let
+    // intervening notes consume the start of the following verse.
+    if stop is Some(_) && i <= last {
+      a = a.max(self.cues[i].start_ms)
     }
   }
   if jobs.is_empty() {
@@ -102,5 +103,5 @@ pub fn Blocks::finish(self : Blocks) -> Result[Project, RealignError] {
         }
     }
   }
-  Ok({ cues, })
+  Ok({ ..self.jobs[0].source, cues, })
 }

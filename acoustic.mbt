@@ -50,6 +50,17 @@ fn append_latin(ids : Array[Int32], kana : String, next : String) -> Bool {
 }
 
 ///|
+fn latin_id(c : Char) -> Int32? {
+  match c {
+    'a'..<='z' => Some(c.to_int() - 'a'.to_int() + 1)
+    'A'..<='Z' => Some(c.to_int() - 'A'.to_int() + 1)
+    'Ａ'..<='Ｚ' => Some(c.to_int() - 'Ａ'.to_int() + 1)
+    'ａ'..<='ｚ' => Some(c.to_int() - 'ａ'.to_int() + 1)
+    _ => None
+  }
+}
+
+///|
 fn phrase(
   text : String,
   words : Map[String, String],
@@ -66,6 +77,41 @@ fn phrase(
       return Err("unknown_word")
     }
     if s.kana.is_empty() {
+      // The singing model already has a Latin alphabet. Give each word
+      // a single displayed interval, with punctuation preserved verbatim.
+      if singing && s.text.iter().any(c => latin_id(c) is Some(_)) {
+        let body = s.text.trim_start(chars=" \t　")
+        let gap = s.text[:s.text.length() - body.length()].to_owned()
+        if pieces.is_empty() {
+          prefix += gap
+        } else {
+          pieces[pieces.length() - 1] += gap
+        }
+        for token in @units.split(body.to_owned()) {
+          let start = ids.length()
+          for c in token {
+            match latin_id(c) {
+              Some(id) => ids.push(id)
+              None if c.is_whitespace() ||
+                c.is_ascii_punctuation() ||
+                "’、。！？「」『』【】・…〜～（）♪♫，：　".contains_char(
+                  c,
+                ) => ()
+              None => return Err("unknown_word")
+            }
+          }
+          if start < ids.length() {
+            offsets.push(start)
+            pieces.push(prefix + token)
+            prefix = ""
+          } else if pieces.is_empty() {
+            prefix += token
+          } else {
+            pieces[pieces.length() - 1] += token
+          }
+        }
+        continue
+      }
       for c in s.text {
         if !(c.is_whitespace() ||
           c.is_ascii_punctuation() ||
@@ -137,7 +183,8 @@ fn emission(
 pub fn Project::window_end(self : Project, row : Int32) -> Int32? {
   guard row >= 0 && row < self.cues.length() else { return None }
   let start = self.cues[row].start_ms
-  let limit = start + (12000).min(@int.MAX_VALUE - start)
+  let cap = start + (12000).min(@int.MAX_VALUE - start)
+  let limit = cap.min(self.stops.get(row).unwrap_or(cap))
   for i in (row + 1)..<self.cues.length() {
     let next = self.cues[i].start_ms
     if next > start {
@@ -148,7 +195,7 @@ pub fn Project::window_end(self : Project, row : Int32) -> Int32? {
 }
 
 ///|
-/// Map Kaiwa or NextFire logits to a single unmarked line. The wav2vec2 convolution
+/// Align Kaiwa or NextFire logits to a single unmarked line. The wav2vec2 convolution
 /// stack covers 400 samples and advances by 320 samples at 16 kHz.
 /// Reject unsupported alignments rather than replacing user timings.
 pub fn Project::align_kana(
@@ -175,10 +222,13 @@ pub fn Project::align_kana_report(
   words : Map[String, String],
   singing~ : Bool = false,
   pins~ : Array[@reading.Pin] = [],
+  retry_estimate~ : Bool = false,
 ) -> Result[(Project, Array[Int32]), String] {
   guard self.window_end(row) is Some(end) else { return Err("invalid_row") }
   let cue = self.cues[row]
-  guard cue.marks.is_empty() else { return Err("already_timed") }
+  guard cue.marks.is_empty() || retry_estimate else {
+    return Err("already_timed")
+  }
   let plan = match phrase(cue.text, words, singing, pins~) {
     Ok(p) => p
     Err(err) => return Err(err)
@@ -203,7 +253,11 @@ pub fn Project::align_kana_report(
   // recording or lyric window, even for a final partially filled frame.
   let tail = spans[spans.length() - 1].end_frame * 20 + 100
   let end_ms = cue.start_ms + tail.min(sample_count / 16)
+  let weak = weak_units(rows, plan.ids, spans, plan.offsets)
+  guard fit_marks(marks, cue.start_ms, end_ms, weak) else {
+    return Err("weak_audio")
+  }
   let cues = self.cues.copy()
   cues[row] = { ..cue, marks, end_ms, }
-  Ok(({ cues, }, weak_units(rows, plan.ids, spans, plan.offsets)))
+  Ok(({ ..self, cues, }, weak))
 }

@@ -64,7 +64,7 @@ pub fn Project::parallel_text(
     let text = lines[i].to_owned()
     { ..cue, text, marks: [{ start_ms, text, }], }
   })
-  let result : Project = { cues, }
+  let result : Project = { ..self, cues, }
   if result.safe_edit() {
     Ok(result)
   } else {
@@ -201,7 +201,7 @@ pub fn Project::replace_text(
   if count == 0 {
     return Ok((self, 0))
   }
-  let result : Project = { cues, }
+  let result : Project = { ..self, cues, }
   if result.safe_edit() {
     Ok((result, count))
   } else {

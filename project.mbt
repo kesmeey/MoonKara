@@ -2,6 +2,7 @@
 /// The in-memory project keeps file I/O outside the portable library.
 pub struct Project {
   cues : Array[@timeline.Cue]
+  stops : Map[Int32, Int32]
 }
 
 ///|
@@ -30,7 +31,12 @@ pub fn from_lrc(text : String) -> Result[Project, ImportError] {
     Ok(cues) => cues
     Err(time) => return Err(InvalidStart(time))
   }
+  let stops : Map[Int32, Int32] = Map([])
   for i, entry in doc.lines {
+    if entry.stop_ms is Some(stop) {
+      stops[i] = stop
+      cues[i] = { ..cues[i], end_ms: stop, }
+    }
     if entry.marks.is_empty() {
       continue
     }
@@ -46,9 +52,13 @@ pub fn from_lrc(text : String) -> Result[Project, ImportError] {
       // A long sung line may outlive the four-second plain-text default.
       None => last + (1000).min(@int.MAX_VALUE - last)
     }
-    cues[i] = { ..cues[i], end_ms, marks, }
+    cues[i] = {
+      ..cues[i],
+      end_ms: end_ms.min(entry.stop_ms.unwrap_or(end_ms)),
+      marks,
+    }
   }
-  Ok({ cues, })
+  Ok({ cues, stops, })
 }
 
 ///|
@@ -74,7 +84,7 @@ fn stamp(ms : Int32) -> String {
 /// values. Retain plain rows without inventing time tags for their words.
 pub fn Project::to_lrc(self : Project) -> String {
   let out = StringBuilder()
-  for cue in self.cues {
+  for i, cue in self.cues {
     out.write_string("[\{stamp(cue.start_ms)}]")
     if cue.marks.is_empty() {
       out.write_string(cue.text)
@@ -85,6 +95,10 @@ pub fn Project::to_lrc(self : Project) -> String {
       out.write_string("<\{stamp(cue.end_ms)}>")
     }
     out.write_char('\n')
+    if self.stops.get(i) is Some(stop) &&
+      (i + 1 == self.cues.length() || self.cues[i + 1].start_ms != cue.start_ms) {
+      out.write_string("[\{stamp(stop)}]\n")
+    }
   }
   out.to_string()
 }

@@ -28,22 +28,22 @@ test "consonant correction never crosses a skipped window or affects Kaiwa" {
   assert_true(plan.push_window(Some(singing_peaks(right))) is Ok(_))
   guard plan.finish() is Ok(song) else { fail("finish") }
   assert_eq(song.cues[0].marks[0].start_ms, 10032)
-  guard @moonkara.plan_plain("け", 145, {}, singing=false) is Ok(kana) else {
+  guard @moonkara.plan_plain("け", 165, {}, singing=false) is Ok(kana) else {
     fail("speech")
   }
   // Kaiwa label 19 is a whole kana, not Latin s.
-  assert_true(kana.push_window(Some(peaks([0, 0, 0, 0, 0, 19, 0]))) is Ok(_))
+  assert_true(kana.push_window(Some(peaks([0, 0, 0, 0, 0, 19, 0, 0]))) is Ok(_))
   guard kana.finish() is Ok(speech) else { fail("speech") }
   assert_eq(speech.cues[0].marks[0].start_ms, 112)
 }
 
 ///|
 test "a supported line still reports an individual weak unit, with no partial or duplicate evidence" {
-  guard @moonkara.plan_plain("あ\nいう", 145, {}) is Ok(plan) else {
+  guard @moonkara.plan_plain("あ\nいう", 165, {}) is Ok(plan) else {
     fail("plan")
   }
   assert_true(plan.weak_marks().is_empty())
-  let seq = singing_peaks([29, 1, 29, 9, 29, 2, 29])
+  let seq = singing_peaks([29, 1, 29, 9, 29, 2, 29, 29])
   assert_true(plan.push_window(Some(seq)) is Ok(_))
   assert_true(plan.finish() is Ok(_))
   let marks = plan.weak_marks()
@@ -59,12 +59,12 @@ test "line alignment can report weak targets without changing the compatibility 
   guard @moonkara.from_lrc("[0:00]あいう") is Ok(song) else {
     fail("import")
   }
-  let seq = singing_peaks([29, 1, 29, 9, 29, 2, 29])
-  guard song.align_kana_report(0, 2320, seq, {}, singing=true)
+  let seq = singing_peaks([29, 1, 29, 9, 29, 2, 29, 29])
+  guard song.align_kana_report(0, 2640, seq, {}, singing=true)
     is Ok((result, weak)) else {
     fail("report")
   }
-  guard song.align_kana(0, 2320, seq, {}, singing=true) is Ok(other) else {
+  guard song.align_kana(0, 2640, seq, {}, singing=true) is Ok(other) else {
     fail("compatibility")
   }
   assert_eq(result.to_lrc(), other.to_lrc())
@@ -127,14 +127,24 @@ test "silence keeps its duration and cannot consume notes, including with the ka
 }
 
 ///|
-test "a weak second row aborts the entire plan with the original line number" {
+test "weak rows are retained without marks and strict callers can reject partial alignment" {
   guard @moonkara.plan_plain("あ\n\nい", 125, {}) is Ok(plan) else {
     fail("plan")
   }
   assert_true(
     plan.push_window(Some(singing_peaks([29, 1, 29, 29, 29, 29]))) is Ok(_),
   )
-  assert_true(plan.finish() is Err(Insufficient(3)))
+  guard plan.finish() is Ok(song) else { fail("keep first line") }
+  assert_eq(song.timed_count(), 1)
+  assert_eq(song.cues[1].text, "い")
+  assert_true(song.cues[1].marks.is_empty())
+  guard @moonkara.plan_plain("あ\n\nい", 125, {}, partial=false) is Ok(strict) else {
+    fail("strict")
+  }
+  assert_true(
+    strict.push_window(Some(singing_peaks([29, 1, 29, 29, 29, 29]))) is Ok(_),
+  )
+  assert_true(strict.finish() is Err(Insufficient(3)))
   guard @moonkara.plan_plain("あい", 125, {}) is Ok(silent) else {
     fail("plan")
   }
@@ -151,7 +161,10 @@ test "preflight rejects timestamps, unreadable lyrics, repeated labels without b
   assert_true(
     @moonkara.plan_plain("あ\n[00:01]い", 400, {}) is Err(TimeTag(2)),
   )
-  assert_true(@moonkara.plan_plain("あ\n\n龘", 400, {}) is Err(Unreadable(3)))
+  assert_true(
+    @moonkara.plan_plain("あ\n\n龘", 400, {}, partial=false)
+    is Err(Unreadable(3)),
+  )
   assert_true(@moonkara.plan_plain("龘", 400, { "龘": "とう" }) is Ok(_))
   assert_true(@moonkara.plan_plain("あ\nあ", 45, {}) is Err(Insufficient(2)))
   assert_true(@moonkara.plan_plain("あ", 600001, {}) is Err(TooLarge))

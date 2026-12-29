@@ -17,6 +17,7 @@ pub(all) struct Entry {
   text : String
   marks : Array[Mark]
   end_ms : Int32?
+  stop_ms : Int32?
   line : Int32
 }
 

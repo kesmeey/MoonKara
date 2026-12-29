@@ -10,11 +10,18 @@ pub struct Draft {
 ///|
 /// Create a separate draft from activity inside each line's time window.
 /// Preserve the original line start so a new first mark can follow a rest.
-pub fn Project::draft(self : Project, audio : @audio.Envelope) -> Draft {
+pub fn Project::draft(
+  self : Project,
+  audio : @audio.Envelope,
+  rows? : Array[Int32],
+) -> Draft {
   let mut estimated = 0
   let mut kept = 0
   let mut skipped = 0
-  let cues = self.cues.map(cue => {
+  let cues = self.cues.mapi((i, cue) => {
+    if rows is Some(only) && !only.contains(i) {
+      return cue
+    }
     if !cue.marks.is_empty() {
       kept += 1
       return cue
@@ -32,5 +39,5 @@ pub fn Project::draft(self : Project, audio : @audio.Envelope) -> Draft {
     estimated += 1
     { ..cue, end_ms: cuts[units.length()], marks, }
   })
-  { project: { cues, }, estimated, kept, skipped, }
+  { project: { ..self, cues, }, estimated, kept, skipped, }
 }

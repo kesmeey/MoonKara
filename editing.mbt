@@ -17,7 +17,12 @@ pub fn Project::shift(self : Project, delta_ms : Int32) -> Project? {
       marks,
     })
   }
-  Some({ cues, })
+  let stops : Map[Int32, Int32] = Map([])
+  for row, stop in self.stops {
+    guard delta_ms <= @int.MAX_VALUE - stop else { return None }
+    stops[row] = stop + delta_ms
+  }
+  Some({ cues, stops, })
 }
 
 ///|
@@ -52,5 +57,8 @@ pub fn Project::retime(
   }
   let cues = self.cues.copy()
   cues[row] = { ..cue, end_ms: line_end, marks, }
-  Some({ cues, })
+  if self.stops.get(row) is Some(stop) && line_end > stop {
+    return None
+  }
+  Some({ ..self, cues, })
 }

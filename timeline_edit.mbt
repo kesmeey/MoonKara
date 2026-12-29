@@ -21,7 +21,7 @@ pub fn Project::edge_range(
     previous + (at - previous).min(MIN_DRAG_MS)
   }
   let hi = if edge == n {
-    @int.MAX_VALUE
+    self.stops.get(row).unwrap_or(@int.MAX_VALUE)
   } else {
     let next = cue.unit_end(edge)
     next - (next - at).min(MIN_DRAG_MS)
@@ -72,5 +72,5 @@ pub fn Project::mark_by_taps(
   }
   let cues = self.cues.copy()
   cues[row] = { ..cue, marks, }
-  Some({ cues, })
+  Some({ ..self, cues, })
 }

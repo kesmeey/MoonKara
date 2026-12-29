@@ -57,6 +57,7 @@ struct PlainPlan {
   frames : Int32
   width : Int32
   scores : Array[Array[Double]]
+  partial : Bool
   mut weak : Array[(Int32, Int32)]
 }
 
@@ -75,6 +76,7 @@ pub fn plan_plain(
   singing~ : Bool = true,
   notes~ : @reading.Notes = @reading.empty_notes(),
   first_row~ : Int32 = 0,
+  partial~ : Bool = true,
 ) -> Result[PlainPlan, PlainError] {
   let lines = match untimed_lines(text) {
     Ok(rows) => rows
@@ -87,6 +89,7 @@ pub fn plan_plain(
   let targets = []
   let mut needed = 0
   let input_rows = text.split("\n").to_array()
+  let mut unknown = None
   for pair in lines {
     let (row, line) = pair
     let index = first_row + phrases.length()
@@ -94,7 +97,14 @@ pub fn plan_plain(
     let left = raw.length() - raw.trim_start(chars=" \t\r　\u{FEFF}").length()
     let pins = notes.on_line(index).map(p => { ..p, at: p.at - left, })
     guard phrase(line, words, singing, pins~) is Ok(p) else {
-      return Err(Unreadable(row))
+      if !partial {
+        return Err(Unreadable(row))
+      }
+      if unknown is None {
+        unknown = Some(row)
+      }
+      phrases.push({ ids: [], offsets: [], pieces: [], })
+      continue
     }
     for token in p.ids {
       // Repeated labels require a blank even across a line break.
@@ -105,6 +115,9 @@ pub fn plan_plain(
       targets.push(token)
     }
     phrases.push(p)
+  }
+  if targets.is_empty() {
+    return Err(Unreadable(unknown.unwrap_or(1)))
   }
   guard 2 * targets.length() + 1 <= @ctc.MAX_CELLS / frames else {
     return Err(TooLarge)
@@ -120,6 +133,7 @@ pub fn plan_plain(
     } else {
       85
     },
+    partial,
     scores: [],
     weak: [],
   })
@@ -212,7 +226,8 @@ fn PlainPlan::onset(
 
 ///|
 /// Solve one global path, allowing a lyric line to cross any chunk seam.
-/// No partial track escapes if even one line lacks acoustic support.
+/// Whole-song drafts retain unsupported rows for review. Selection plans
+/// remain transactional because they replace existing hand-timed material.
 pub fn PlainPlan::finish(self : PlainPlan) -> Result[Project, PlainError] {
   guard self.scores.length() == self.frames else { return Err(InvalidFrames) }
   let spans = match @ctc.align(self.scores, self.targets, 0) {
@@ -220,35 +235,103 @@ pub fn PlainPlan::finish(self : PlainPlan) -> Result[Project, PlainError] {
     Err("no_path") => return Err(Insufficient(0))
     Err(_) => return Err(InvalidFrames)
   }
-  let cues : Array[@timeline.Cue] = []
-  let weak = []
+  let n = self.lines.length()
+  let anchors = Array::make(n + 1, -1)
+  let starts = []
   let mut base = 0
   for i, p in self.phrases {
+    starts.push(base)
+    if !p.ids.is_empty() {
+      anchors[i] = self.onset(spans, base)
+    }
+    base += p.ids.length()
+  }
+  anchors[n] = self.duration
+  // Unreadable rows contribute no model tokens. Reserve their place
+  // between actual phrase boundaries, never invent readings or word times.
+  let mut next = n
+  for i = n - 1; i >= 0; i = i - 1 {
+    if anchors[i] < 0 {
+      continue
+    }
+    let last = spans[starts[i] + self.phrases[i].ids.length() - 1].end_frame *
+      20
+    let release = last.min(anchors[next])
+    let count = next - i - 1
+    for j in 0..<count {
+      anchors[i + 1 + j] = release +
+        ((anchors[next] - release).to_int64() * j.to_int64() / count.to_int64()).to_int()
+    }
+    next = i
+  }
+  for i in 0..<next {
+    anchors[i] = (anchors[next].to_int64() * i.to_int64() / next.to_int64()).to_int()
+  }
+  let cues : Array[@timeline.Cue] = []
+  let weak = []
+  let mut successful = 0
+  let mut first_bad = 0
+  for i, p in self.phrases {
     let (row, text) = self.lines[i]
-    guard supported(self.scores, p.ids, spans, offset=base) else {
+    let base = starts[i]
+    let limit = anchors[i + 1]
+    let begin = anchors[i]
+    let previous = if i == 0 { 0 } else { cues[i - 1].end_ms }
+    if !p.ids.is_empty() && supported(self.scores, p.ids, spans, offset=base) {
+      let uncertain = weak_units(self.scores, p.ids, spans, p.offsets, base~)
+      let marks : Array[@timeline.Mark] = p.pieces.mapi((j, piece) => {
+        start_ms: self.onset(spans, base + p.offsets[j]),
+        text: piece,
+      })
+      let tail = spans[base + p.ids.length() - 1].end_frame * 20 + 100
+      let end_ms = tail.min(limit)
+      let start_ms = (begin - 160).max(previous)
+      if fit_marks(marks, start_ms, end_ms, uncertain) {
+        for unit in uncertain {
+          weak.push((i, unit))
+        }
+        cues.push({ start_ms, end_ms, marks, text, })
+        successful += 1
+        continue
+      }
+    }
+    if !self.partial {
       return Err(Insufficient(row))
     }
-    for unit in weak_units(self.scores, p.ids, spans, p.offsets, base~) {
-      weak.push((i, unit))
+    if first_bad == 0 {
+      first_bad = row
     }
-    let marks : Array[@timeline.Mark] = p.pieces.mapi((j, piece) => {
-      start_ms: self.onset(spans, base + p.offsets[j]),
-      text: piece,
+    let at = begin.min(self.duration - 1).max(0)
+    cues.push({
+      start_ms: at,
+      end_ms: (at + 4000).min(limit).max(at + 1),
+      marks: [],
+      text,
     })
-    base += p.ids.length()
-    let tail = spans[base - 1].end_frame * 20 + 100
-    let limit = if base < spans.length() {
-      self.onset(spans, base)
-    } else {
-      self.duration
+  }
+  guard successful > 0 else { return Err(Insufficient(first_bad)) }
+  // Match ordinary LRC scheduling so save/import does not change a
+  // pending row's display window or count it as an aligned unit.
+  let stops : Map[Int32, Int32] = Map([])
+  for i, c in cues {
+    if !c.marks.is_empty() {
+      continue
     }
-    // A little lead-in gives the user room to move the first mark.
-    let previous = if i == 0 { 0 } else { cues[i - 1].end_ms }
-    let start_ms = (marks[0].start_ms - 160).max(previous)
-    cues.push({ start_ms, end_ms: tail.min(limit), marks, text, })
+    let mut stop = self.duration
+    for j in (i + 1)..<n {
+      if cues[j].start_ms > c.start_ms {
+        stop = cues[j].start_ms
+        break
+      }
+    }
+    let end_ms = stop.min(c.start_ms + 4000)
+    if stop == self.duration && end_ms < c.start_ms + 4000 {
+      stops[i] = end_ms
+    }
+    cues[i] = { ..c, end_ms, }
   }
   self.weak = weak
-  Ok({ cues, })
+  Ok({ cues, stops, })
 }
 
 ///|
@@ -294,5 +377,5 @@ pub fn draft_plain(
     cues.push({ start_ms, end_ms, marks, text, })
     offset = stop
   }
-  Ok({ cues, })
+  Ok({ cues, stops: Map([]), })
 }

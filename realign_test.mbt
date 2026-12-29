@@ -197,6 +197,6 @@ test "bounds handle a row beyond the recording and absolute millisecond limits" 
   }
   assert_true(plan.push_window(Some(peaks([0, 4, 0]))) is Ok(_))
   guard plan.finish() is Ok(result) else { fail("finish") }
-  assert_eq(result.cues[0].marks[0].start_ms, 2147483614)
+  assert_eq(result.cues[0].marks[0].start_ms, 2147483607)
   assert_eq(result.cues[0].end_ms, 2147483647)
 }

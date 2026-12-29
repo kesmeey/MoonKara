@@ -19,6 +19,8 @@ pub(all) struct Entry {
   text : String
   marks : Array[Mark]
   end_ms : Int32?
+  // Empty time tags delimit the previous group without becoming lyrics.
+  stop_ms : Int32?
   line : Int32
 }
 
@@ -46,8 +48,17 @@ fn digits(field : StringView, limit~ : Int32 = 5) -> Int32? {
 }
 
 ///|
+fn compact(tag : StringView) -> Bool {
+  tag.length() >= 6 && tag[4:5] == "." && digits(tag[:4]) is Some(_)
+}
+
+///|
 fn timestamp(tag : StringView) -> Int32? {
-  guard tag.split_once(":") is Some((minutes, rest)) else { return None }
+  let (minutes, rest) = match tag.split_once(":") {
+    Some(pair) => pair
+    None if compact(tag) => (tag[:2], tag[2:])
+    _ => return None
+  }
   guard digits(minutes) is Some(min) else { return None }
   let (seconds, ms) = match rest.split_once(".") {
     None => (rest, 0)
@@ -92,7 +103,9 @@ fn parse_marks(text : StringView, start : Int32) -> (Array[Mark], Int32?)? {
   for part in text.split("<").drop(1) {
     let tag = part.split_once(">").map(pair => pair.0).unwrap_or(part)
     let prefix = tag.trim_start(chars="+-").iter().next()
-    if !(prefix is Some(c) && c.is_ascii_digit() && tag.contains(":")) {
+    if !(prefix is Some(c) &&
+      c.is_ascii_digit() &&
+      (tag.contains(":") || compact(tag))) {
       continue
     }
     guard tag.length() < part.length() && timestamp(tag) is Some(ms) else {
@@ -161,6 +174,16 @@ fn Parser::parse_line(self : Parser, raw : StringView, line : Int32) -> Unit {
     rest = after.trim_start()
   }
   if rest.is_empty() {
+    for start_ms in starts {
+      doc.lines.push({
+        start_ms,
+        text: "",
+        marks: [],
+        end_ms: None,
+        stop_ms: None,
+        line,
+      })
+    }
     return
   }
   guard !starts.is_empty() else {
@@ -183,7 +206,7 @@ fn Parser::parse_line(self : Parser, raw : StringView, line : Int32) -> Unit {
     marks.map(m => m.text).join("")
   }
   for start_ms in starts {
-    doc.lines.push({ start_ms, text, marks, end_ms, line, })
+    doc.lines.push({ start_ms, text, marks, end_ms, stop_ms: None, line, })
   }
 }
 
@@ -200,6 +223,9 @@ fn apply_offset(doc : Document, offset : Int32) -> Document {
       (Some(ms), _) => ms
       (None, Some(mark)) => mark.start_ms
       (None, None) => entry.start_ms
+    }
+    if entry.text.is_empty() && entry.start_ms < offset {
+      continue
     }
     if entry.start_ms < offset || (offset < 0 && last > @int.MAX_VALUE + offset) {
       doc.issues.push({ line: entry.line, message: "offset_out_of_range", })
@@ -227,5 +253,36 @@ pub fn parse(input : String) -> Document {
   }
   let doc = apply_offset(parser.doc, parser.offset.unwrap_or(0))
   doc.lines.mut_view().stable_sort_by((a, b) => a.start_ms.compare(b.start_ms))
-  doc
+  // The first empty timestamp after a sung line wins. Resolve equal
+  // starts together so a leading blank cannot erase a simultaneous lyric.
+  let lines : Array[Entry] = []
+  let mut group = 0
+  let mut stopped = false
+  for item in doc.lines {
+    if item.text.is_empty() {
+      if stopped || lines.is_empty() {
+        continue
+      }
+      let previous = lines[lines.length() - 1]
+      if item.start_ms <= previous.start_ms {
+        continue
+      }
+      for i in group..<lines.length() {
+        let entry = lines[i]
+        if entry.marks.last() is Some(mark) && mark.start_ms >= item.start_ms {
+          doc.issues.push({ line: item.line, message: "invalid_mark", })
+          continue
+        }
+        lines[i] = { ..entry, stop_ms: Some(item.start_ms), }
+      }
+      stopped = true
+    } else {
+      if lines.is_empty() || lines[lines.length() - 1].start_ms != item.start_ms {
+        group = lines.length()
+        stopped = false
+      }
+      lines.push(item)
+    }
+  }
+  { lines, issues: doc.issues, }
 }

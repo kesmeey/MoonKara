@@ -164,7 +164,7 @@ pub fn Project::repair_phrases(
     }
     cues[i] = { ..c, marks, }
   }
-  ({ cues, }, changed)
+  ({ ..self, cues, }, changed)
 }
 
 ///|

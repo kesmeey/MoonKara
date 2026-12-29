@@ -47,13 +47,14 @@ pub fn Project::realign_bounds(
   }
   let mut min_ms = 0
   for i in 0..<first {
-    min_ms = min_ms.max(cues[i].end_ms)
+    min_ms = min_ms.max(self.stops.get(i).unwrap_or(cues[i].end_ms))
   }
-  let max_ms = if after < cues.length() {
+  let next_ms = if after < cues.length() {
     duration_ms.min(cues[after].start_ms)
   } else {
     duration_ms
   }
+  let max_ms = next_ms.min(self.stops.get(last).unwrap_or(next_ms))
   // One convolutional receptive field needs 400 samples at 16 kHz.
   guard max_ms >= 25 && min_ms <= max_ms - 25 else { return Err("no_room") }
   let start_ms = cues[first].start_ms.max(min_ms)
@@ -106,6 +107,11 @@ pub fn Project::plan_realign(
     Err(reason) => return Err(Range(reason))
     Ok(bounds) => bounds
   }
+  for i in first..<last {
+    if self.stops.contains(i) {
+      return Err(Range("rest"))
+    }
+  }
   guard start_ms >= bounds.min_ms &&
     end_ms <= bounds.max_ms &&
     end_ms > start_ms &&
@@ -134,6 +140,7 @@ pub fn Project::plan_realign(
       singing~,
       notes~,
       first_row=first,
+      partial=false,
     ) {
     Err(error) => return Err(realign_failure(first, error))
     Ok(job) => job
@@ -227,5 +234,5 @@ pub fn RealignPlan::finish(self : RealignPlan) -> Result[Project, RealignError] 
       break
     }
   }
-  Ok({ cues, })
+  Ok({ ..self.source, cues, })
 }

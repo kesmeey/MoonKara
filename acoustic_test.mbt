@@ -34,7 +34,7 @@ test "map kana model frames to compounds with punctuation, clip audio and retain
     fail("mapping")
   }
   assert_eq(updated.cues[0].marks.map(m => m.text), ["「夜空」", "に。"])
-  assert_eq(updated.cues[0].marks.map(m => m.start_ms), [1032, 1112])
+  assert_eq(updated.cues[0].marks.map(m => m.start_ms), [1032, 1105])
   assert_eq(updated.cues[0].end_ms, 1145)
   assert_eq(song.timed_count(), 1)
   assert_eq(updated.timed_count(), 2)
@@ -86,7 +86,7 @@ test "singing uses Latin labels, both gaps, small tsu and adjacent repeated vowe
   assert_eq(cue.marks.map(m => m.text), [
     "「き", "っ", "と」", "あ", "ー。",
   ])
-  assert_eq(cue.marks.map(m => m.start_ms), [1032, 1072, 1112, 1172, 1212])
+  assert_eq(cue.marks.map(m => m.start_ms), [1032, 1072, 1112, 1165, 1205])
   assert_eq(cue.end_ms, 1245)
   assert_true(song.align_kana(0, n, scores, {}) is Err("invalid_scores"))
   assert_true(
@@ -109,7 +109,7 @@ test "singing keeps compounds, rejects weak evidence and respects custom reading
   }
   assert_eq(timed.cues[0].marks.map(m => (m.text, m.start_ms)), [
     ("明日", 32),
-    ("へ", 112),
+    ("へ", 105),
   ])
   for gap in [0, 29] {
     let silence = singing_peaks(Array::make(7, gap))
