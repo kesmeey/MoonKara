@@ -314,6 +314,8 @@ fn Studio::live_render(self : Studio, reset : Bool) -> Unit {
     "timing" => {
       let mut ac = 0
       let mut bc = 0
+      let mut recovered = 0
+      let mut estimated = 0
       let mut flags = 0
       for i, p in d.pairs {
         let diff = p.compare()
@@ -323,6 +325,12 @@ fn Studio::live_render(self : Studio, reset : Bool) -> Unit {
         if p.pick == "voice" {
           bc += 1
         }
+        if p.pick == "context" {
+          recovered += 1
+        }
+        if p.pick == "estimate" {
+          estimated += 1
+        }
         if diff.uncertain {
           flags += 1
         } else if checked("liveFlagged") {
@@ -330,10 +338,25 @@ fn Studio::live_render(self : Studio, reset : Bool) -> Unit {
         }
         let cue = self.view.song.cues[p.row]
         let label = match diff.reason {
+          "unavailable" if p.recovery_kind == "context" =>
+            l.pick(
+              "单句未匹配，已结合相邻行补点，请复听", "前後の行を使って再同期しました。要確認",
+              "Matched using neighbouring lyrics. Check the timing.",
+            )
+          "unavailable" if p.recovery_kind == "estimate" =>
+            l.pick(
+              "未匹配，打点为估算值，请复听", "推定時刻です。要確認",
+              "No match. Check the estimated timing.",
+            )
+          "unavailable" if cue.marks.is_empty() =>
+            l.pick(
+              "时间不足，保留原行将不会变色", "時間不足。元のままでは色が変わりません",
+              "Too little time. This line will stay static.",
+            )
           "unavailable" =>
             l.pick(
-              "两路均未通过，保留原行", "候補なし・変更なし",
-              "Neither matched. Kept original.",
+              "两路均未通过，保留已有打点", "候補なし・既存時刻を維持",
+              "Neither matched. Kept existing timing.",
             )
           "mix_only" => l.pick("只有 A 通过", "A のみ", "Only A matched")
           "voice_only" =>
@@ -370,18 +393,47 @@ fn Studio::live_render(self : Studio, reset : Bool) -> Unit {
             )
           }
         }
-        html.write_string(live_button(i, "none", keep, chosen=p.pick == "none"))
+        if p.recovery is Some(_) {
+          let name = if p.recovery_kind == "context" {
+            l.pick("相邻行补点", "前後行", "Context")
+          } else {
+            l.pick("估算", "推定", "Estimate")
+          }
+          html.write_string(
+            live_button(
+              i,
+              p.recovery_kind,
+              name,
+              chosen=p.pick == p.recovery_kind,
+            ),
+          )
+        }
+        let original = if cue.marks.is_empty() {
+          l.pick("保留静态", "色変化なし", "Keep static")
+        } else {
+          keep
+        }
+        html.write_string(
+          live_button(i, "none", original, chosen=p.pick == "none"),
+        )
         html.write_string(preview(i))
         html.write_string(live_button(i, "jump", jump))
         html.write_string("</div>" + live_details(p, diff, l) + "</div>")
       }
       if !d.pairs.is_empty() {
-        let kept = d.pairs.length() - ac - bc
+        let kept = d.pairs.length() - ac - bc - recovered - estimated
         summary = l.pick(
           "原声 \{ac} 行 · 人声 \{bc} 行 · 保留 \{kept} 行 · 跳过 \{d.skipped} 行 · 疑点 \{flags} 行",
           "原音 \{ac} · 歌声 \{bc} · 維持 \{kept} · 除外 \{d.skipped} · 要確認 \{flags}",
           "Mix \{ac} · Vocals \{bc} · Kept \{kept} · Skipped \{d.skipped} · Flagged \{flags}",
         )
+        if recovered + estimated > 0 {
+          summary += l.pick(
+            " · 相邻行补点 \{recovered} 行 · 估算 \{estimated} 行",
+            " · 前後行 \{recovered} · 推定 \{estimated}",
+            " · Context \{recovered} · Estimated \{estimated}",
+          )
+        }
       }
     }
     "tails" => {

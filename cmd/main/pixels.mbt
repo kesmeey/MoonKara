@@ -152,6 +152,17 @@ async fn inspect_pixels(
     warnings += 1
     messages.write_string("\n⚠ \{ms} ms · \{msg}")
   }
+  // Inspect every line: sampling frames for layout cannot detect a
+  // missing sweep. Fully static tracks (e.g. translations) are intentional.
+  for i, track in pack.tracks {
+    if track.cues.any(c => !c.marks.is_empty()) {
+      for j, cue in track.cues {
+        if cue.marks.is_empty() {
+          mark(cue.start_ms, l.static_line(i + 1, j + 1))
+        }
+      }
+    }
+  }
   let separate = pack.tracks.length() > 1
   if separate {
     for i, t in pack.tracks {

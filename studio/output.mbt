@@ -85,7 +85,13 @@ fn Studio::screen_check(self : Studio) -> Unit {
       )
     }
     let mut count = 0
+    let has_timing = s.song.timed_count() > 0
     for j, c in s.song.cues {
+      if has_timing && c.marks.is_empty() {
+        lines.write_string(
+          "<div>\{clock(c.start_ms)} · \{l.static_line(i+1, j+1)}</div>",
+        )
+      }
       let extent = text_extent(c.text, font, s.settings.size)
       if (if extent < 0 {
           c.text.char_length() * s.settings.size
@@ -157,7 +163,8 @@ fn Studio::output_labels(self : Studio) -> Unit {
   text(
     "visualAudit",
     l.pick(
-      "检查字体与行宽", "フォントと行幅", "Font and width check",
+      "检查打点、字体与行宽", "時刻・フォント・行幅を確認",
+      "Timing, fonts and width",
     ),
   )
   text(

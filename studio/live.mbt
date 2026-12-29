@@ -5,6 +5,8 @@ priv struct Proposal {
   row : Int32
   a : @moonkara.Candidate?
   b : @moonkara.Candidate?
+  recovery : @moonkara.Candidate?
+  recovery_kind : String
   mut pick : String
 }
 
@@ -119,6 +121,7 @@ fn Proposal::chosen(self : Proposal) -> @moonkara.Candidate? {
   match self.pick {
     "mix" => self.a
     "voice" => self.b
+    "context" | "estimate" if self.pick == self.recovery_kind => self.recovery
     _ => None
   }
 }
@@ -187,6 +190,12 @@ fn Studio::live_apply(self : Studio) -> Unit {
   }
   weak.append(self.review.weak.filter(p => !changed.contains(p.0)))
   let estimated = self.review.estimated.filter(i => !changed.contains(i))
+  for pair in d.pairs {
+    if pair.pick == "estimate" && changed.contains(pair.row) {
+      estimated.push(pair.row)
+    }
+  }
+  estimated.sort()
   let n = changed.length()
   let count = d.accepts.count_if(v => v)
   live_stop()
@@ -451,10 +460,23 @@ fn Studio::live_run(self : Studio) -> Unit {
 }
 
 ///|
+fn Studio::live_wave(self : Studio, data : Bytes) -> @audio.Envelope? {
+  if self.raw_wav is Some(w) && same_recording(w, data) {
+    self.wav
+  } else {
+    match @audio.decode_wav(data) {
+      Ok(env) => Some(env)
+      Err(_) => None
+    }
+  }
+}
+
+///|
 fn Studio::live_refine(
   self : Studio,
   job : LiveJob,
   mix : Bool,
+  vocal : @audio.Envelope?,
 ) -> @moonkara.Project {
   let mut draft = self.view.song
   let weak = []
@@ -470,15 +492,7 @@ fn Studio::live_refine(
   if weak.is_empty() {
     return draft
   }
-  let data = if mix { job.source } else { job.vocal }
-  let wave = if self.raw_wav is Some(w) && same_recording(w, data) {
-    self.wav
-  } else {
-    match @audio.decode_wav(data) {
-      Ok(env) => Some(env)
-      Err(_) => None
-    }
-  }
+  let wave = if mix { self.live_wave(job.source) } else { vocal }
   draft.repair_phrases(weak, self.view.notes, wave).0
 }
 
@@ -505,12 +519,38 @@ fn Studio::live_step(
     d.reset_review()
     // Apply the same timing cleanup as single-source alignment on each
     // track separately. Score raw model support, compare the final cuts.
-    let a = self.live_refine(job, true)
-    let b = self.live_refine(job, false)
+    let vocal = if job.results.any(p => {
+        (
+          p.a is None &&
+          p.b is None &&
+          p.recovery is None &&
+          self.view.song.cues[p.row].marks.is_empty()
+        ) ||
+        (p.b is Some(candidate) && !candidate.weak.is_empty())
+      }) {
+      self.live_wave(job.vocal)
+    } else {
+      None
+    }
+    let a = self.live_refine(job, true, vocal)
+    let b = self.live_refine(job, false, vocal)
     d.pairs = job.results.map(p => {
       let left = p.a.map(c => @moonkara.Candidate::{ ..c, cue: a.cues[p.row], })
       let right = p.b.map(c => @moonkara.Candidate::{ ..c, cue: b.cues[p.row], })
-      { ..p, a: left, b: right, }
+      if left is None &&
+        right is None &&
+        p.recovery is None &&
+        self.view.song.live_estimate(p.row, vocal) is Some(cue) {
+        let candidate : @moonkara.Candidate = { cue, weak: [], score: 0, }
+        {
+          ..p,
+          recovery: Some(candidate),
+          recovery_kind: "estimate",
+          pick: "estimate",
+        }
+      } else {
+        { ..p, a: left, b: right, }
+      }
     })
     // Re-aligning the current row must not discard choices on other rows.
     if !all && !previous.is_empty() {
@@ -552,8 +592,61 @@ fn Studio::live_step(
       self.live_step(job, index + 1, candidate)
     } else {
       let decision = @moonkara.compare_live(first, candidate)
-      job.results.push({ row, a: first, b: candidate, pick: decision.choice, })
-      self.live_step(job, index + 1, None)
+      let complete = fn(recovery : @moonkara.Candidate?) {
+        let recovery_kind = if recovery is Some(_) { "context" } else { "" }
+        let pick = if recovery is Some(_) {
+          recovery_kind
+        } else {
+          decision.choice
+        }
+        job.results.push({
+          row,
+          a: first,
+          b: candidate,
+          recovery,
+          recovery_kind,
+          pick,
+        })
+        self.live_step(job, index + 1, None)
+      }
+      // A single extra mix pass can recover a weak phrase whose first or
+      // last consonant fell outside its individual recognition window.
+      guard first is None &&
+        candidate is None &&
+        self.view.song.live_context(
+          row,
+          self.duration,
+          self.dictionary,
+          notes=self.view.notes,
+        )
+        is Some(plan) &&
+        plan.next_window() is Some(w) &&
+        @audio.samples16k(job.source, w.start_ms, w.end_ms) is Some(context) else {
+        complete(None)
+        return
+      }
+      text(
+        "liveStatus",
+        l.pick(
+          "结合相邻行重试", "前後の行と再同期", "Retrying with neighbouring lines",
+        ) +
+        " · \{row+1} · \{clock(cue.start_ms)}",
+      )
+      infer(context, fn(logits) {
+        if d.generation != job.generation ||
+          d.running != "dual" ||
+          !panel_open("liveDialog") {
+          return
+        }
+        if logits.is_empty() {
+          self.cancel_speech()
+          self.live_fail("inference")
+        } else if plan.push_window(Some(logits)) is Ok(_) {
+          complete(plan.recover_live(row))
+        } else {
+          complete(None)
+        }
+      })
     }
   }
   guard self.view.song.window_end(row) is Some(stop) &&

@@ -93,6 +93,8 @@ pub fn Project::draft(Self, @audio.Envelope, rows? : Array[Int32]) -> Draft
 pub fn Project::drag_edge(Self, Int32, Int32, Int32) -> Self?
 pub fn Project::edge_range(Self, Int32, Int32) -> (Int32, Int32)?
 pub fn Project::live_candidate(Self, Int32, Int32, FixedArray[Float], Map[String, String], pins? : Array[@reading.Pin]) -> Result[Candidate, String]
+pub fn Project::live_context(Self, Int32, Int32, Map[String, String], notes? : @reading.Notes) -> RealignPlan?
+pub fn Project::live_estimate(Self, Int32, @audio.Envelope?) -> @timeline.Cue?
 pub fn Project::mark_by_taps(Self, Int32, Array[Int32]) -> Self?
 pub fn Project::parallel_text(Self, String) -> Result[Self, String]
 pub fn Project::plan_blocks(Self, Int32, Int32, Int32, Int32, Int32, Map[String, String], singing? : Bool, notes? : @reading.Notes) -> Result[Blocks, RealignError]
@@ -127,6 +129,7 @@ type RealignPlan
 pub fn RealignPlan::finish(Self) -> Result[Project, RealignError]
 pub fn RealignPlan::next_window(Self) -> PlainWindow?
 pub fn RealignPlan::push_window(Self, FixedArray[Float]?) -> Result[Unit, PlainError]
+pub fn RealignPlan::recover_live(Self, Int32) -> Candidate?
 pub fn RealignPlan::weak_marks(Self) -> Array[(Int32, Int32)]
 
 pub(all) struct ReviewIssue {

@@ -1,4 +1,13 @@
 ///|
+pub fn Locale::static_line(self : Locale, track : Int32, row : Int32) -> String {
+  self.pick(
+    "轨道 \{track} 第 \{row} 行缺少逐字打点，字幕不会变色",
+    "トラック \{track} の \{row} 行目に単位時刻がないため、色が変わりません",
+    "Track \{track}, line \{row} has no word timing and will stay static",
+  )
+}
+
+///|
 /// UI language is independent from the language of the input lyrics.
 pub(all) enum Locale {
   Zh

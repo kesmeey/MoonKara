@@ -172,6 +172,38 @@ try{
     await el("liveRedo").uncheck();
     assert(await el("liveApply").isDisabled(),"Opting out must remove previous timed proposals");
     await click("liveClose");assert((await download("lrc")).equals(original));
+
+    // A symbol outside the model alphabet makes both singing passes
+    // unavailable. The editor must not silently export a static line.
+    await click("source");
+    await el("input").fill("[00:01]あ☆い\n[00:03]\n[00:04]<00:04>空<00:05>");
+    await click("update");
+    const mixed=await download("lrc");
+    await click("outputTools");await click("visualAudit");
+    assert.match(await read("compareBars"),/static|不会变色|色が変わりません/);
+    await click("outputClose");
+    await click("liveOpen");
+    await el("liveScope").selectOption("all");
+    await click("liveRun");await ready();
+    const failed=JSON.parse(await download("liveSave"));
+    assert.equal(failed.lines.length,1);
+    const fallback=failed.lines[0];
+    assert.equal(fallback.decision.reason,"unavailable");
+    assert.equal(fallback.choice,"estimate");
+    assert.equal(fallback.recovery,"estimate");
+    assert(fallback.recovery_ms.length>=3);
+    await slot.locator('[data-action="none"]').click();
+    assert(await el("liveApply").isDisabled());
+    await slot.locator('[data-action="estimate"]').click();
+    await click("liveApply");
+    const restored=(await download("lrc")).toString().trim().split("\n");
+    assert.match(restored[0],/<00:0/);
+    assert.deepEqual(restored.slice(1),mixed.toString().trim().split("\n").slice(1));
+    await click("project");
+    const saved=JSON.parse(await download("sessionExport"));
+    assert.deepEqual(saved.evidence.estimated,[0]);
+    await click("sessionClose");
+    await click("undo");assert((await download("lrc")).equals(mixed));
   }
   assert.deepEqual(errors,[]);
   console.log("Live worker, lock, extension, undo, cancellation, voice playback, report and mobile layout passed.");

@@ -8,6 +8,8 @@ priv struct LiveResult {
   voice_score : Int32?
   mix_ms : Array[Int32]
   voice_ms : Array[Int32]
+  recovery : String?
+  recovery_ms : Array[Int32]
 }
 
 ///|
@@ -27,6 +29,8 @@ fn Studio::save_live(self : Studio) -> Unit {
     voice_score: p.b.map(c => c.score),
     mix_ms: live_times(p.a),
     voice_ms: live_times(p.b),
+    recovery: p.recovery.map(_ => p.recovery_kind),
+    recovery_ms: live_times(p.recovery),
   })
   let accepted = []
   for i, v in d.accepts {
@@ -57,7 +61,8 @@ fn Studio::live_choose(self : Studio, op : String, i : Int32) -> Unit {
   let (start, end, row) = match d.tab {
     "timing" => {
       guard d.pairs.get(i) is Some(p) else { return }
-      if op is ("mix" | "voice" | "none") {
+      if op is ("mix" | "voice" | "none") ||
+        (op == p.recovery_kind && p.recovery is Some(_)) {
         if p.pick != op {
           p.pick = op
           if d.scanned {
