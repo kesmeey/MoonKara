@@ -6,10 +6,13 @@ import {
   "kesmeey/moonkara/lyrics/lrc",
   "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/timeline",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub const MIN_DRAG_MS : Int32 = 40
+
+pub fn compare_live(Candidate?, Candidate?, threshold_ms? : Int32) -> Decision
 
 pub fn draft_plain(String, @audio.Envelope) -> Result[Project, PlainError]
 
@@ -27,6 +30,22 @@ pub fn Blocks::finish(Self) -> Result[Project, RealignError]
 pub fn Blocks::next_window(Self) -> PlainWindow?
 pub fn Blocks::push_window(Self, FixedArray[Float]?) -> Result[Unit, PlainError]
 pub fn Blocks::weak_marks(Self) -> Array[(Int32, Int32)]
+
+pub(all) struct Candidate {
+  cue : @timeline.Cue
+  weak : Array[Int32]
+  score : Int32
+}
+
+#derive(@json.ToJson)
+pub struct Decision {
+  choice : String
+  reason : String
+  uncertain : Bool
+  max_ms : Int32
+  tail_ms : Int32
+  deltas : Array[Int32]
+}
 
 pub struct Draft {
   project : Project
@@ -69,9 +88,11 @@ pub struct Project {
 }
 pub fn Project::align_kana(Self, Int32, Int32, FixedArray[Float], Map[String, String], singing? : Bool) -> Result[Self, String]
 pub fn Project::align_kana_report(Self, Int32, Int32, FixedArray[Float], Map[String, String], singing? : Bool, pins? : Array[@reading.Pin], retry_estimate? : Bool) -> Result[(Self, Array[Int32]), String]
+pub fn Project::apply_tail(Self, TailSuggestion, locked? : Array[Int32]) -> Self?
 pub fn Project::draft(Self, @audio.Envelope, rows? : Array[Int32]) -> Draft
 pub fn Project::drag_edge(Self, Int32, Int32, Int32) -> Self?
 pub fn Project::edge_range(Self, Int32, Int32) -> (Int32, Int32)?
+pub fn Project::live_candidate(Self, Int32, Int32, FixedArray[Float], Map[String, String], pins? : Array[@reading.Pin]) -> Result[Candidate, String]
 pub fn Project::mark_by_taps(Self, Int32, Array[Int32]) -> Self?
 pub fn Project::parallel_text(Self, String) -> Result[Self, String]
 pub fn Project::plan_blocks(Self, Int32, Int32, Int32, Int32, Int32, Map[String, String], singing? : Bool, notes? : @reading.Notes) -> Result[Blocks, RealignError]
@@ -83,9 +104,11 @@ pub fn Project::retime(Self, Int32, Int32, Int32, Int32) -> Self?
 pub fn Project::review(Self, @audio.Envelope?) -> Array[ReviewIssue]
 pub fn Project::same_timing(Self, Self, Int32) -> Bool
 pub fn Project::shift(Self, Int32) -> Self?
+pub fn Project::suggest_tails(Self, Bytes, locked? : Array[Int32]) -> Array[TailSuggestion]
 pub fn Project::timed_count(Self) -> Int32
 pub fn Project::to_ass(Self) -> String
 pub fn Project::to_lrc(Self) -> String
+pub fn Project::use_live(Self, Int32, Candidate) -> Self?
 pub fn Project::window_end(Self, Int32) -> Int32?
 
 pub struct RealignBounds {
@@ -112,6 +135,17 @@ pub(all) struct ReviewIssue {
   code : String
   at_ms : Int32
   duration_ms : Int32
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub struct TailSuggestion {
+  row : Int32
+  old_ms : Int32
+  end_ms : Int32
+  score : Int32
+  crosses_stop : Bool
+  limit_ms : Int32
+  identity : Int32
 }
 
 // Type aliases

@@ -224,11 +224,44 @@ pub fn Project::align_kana_report(
   pins~ : Array[@reading.Pin] = [],
   retry_estimate~ : Bool = false,
 ) -> Result[(Project, Array[Int32]), String] {
+  match
+    self.solve_row(
+      row, sample_count, logits, words, singing, pins, retry_estimate,
+    ) {
+    Err(reason) => Err(reason)
+    Ok(result) => {
+      let cues = self.cues.copy()
+      cues[row] = result.cue
+      Ok(({ ..self, cues, }, result.weak))
+    }
+  }
+}
+
+///|
+/// Kept only during a single call. Live scoring needs the same Viterbi
+/// evidence as the ordinary editor, including the original model frames.
+priv struct RowSolution {
+  cue : @timeline.Cue
+  weak : Array[Int32]
+  scores : Array[Array[Double]]
+  ids : Array[Int32]
+  spans : Array[@ctc.Span]
+}
+
+///|
+fn Project::solve_row(
+  self : Project,
+  row : Int32,
+  sample_count : Int32,
+  logits : FixedArray[Float],
+  words : Map[String, String],
+  singing : Bool,
+  pins : Array[@reading.Pin],
+  allow_timed : Bool,
+) -> Result[RowSolution, String] {
   guard self.window_end(row) is Some(end) else { return Err("invalid_row") }
   let cue = self.cues[row]
-  guard cue.marks.is_empty() || retry_estimate else {
-    return Err("already_timed")
-  }
+  guard cue.marks.is_empty() || allow_timed else { return Err("already_timed") }
   let plan = match phrase(cue.text, words, singing, pins~) {
     Ok(p) => p
     Err(err) => return Err(err)
@@ -257,7 +290,11 @@ pub fn Project::align_kana_report(
   guard fit_marks(marks, cue.start_ms, end_ms, weak) else {
     return Err("weak_audio")
   }
-  let cues = self.cues.copy()
-  cues[row] = { ..cue, marks, end_ms, }
-  Ok(({ ..self, cues, }, weak))
+  Ok({
+    cue: { ..cue, marks, end_ms, },
+    weak,
+    scores: rows,
+    ids: plan.ids,
+    spans,
+  })
 }
