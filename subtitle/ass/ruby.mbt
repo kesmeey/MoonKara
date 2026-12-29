@@ -51,12 +51,14 @@ pub fn ruby(
 ///|
 /// ASS has no native ruby markup. For each annotation, fit a half-height run
 /// into the same number of ideographic cells as its surface. Transparent
-/// glyphs in gaps reserve the actual advances of kana and punctuation. Keeping
+/// glyphs in gaps reserve the actual advances of kana and punctuation. The
+/// default proportional Latin face uses the surface advance, not its letter count. Keeping
 /// both bands in one event preserves the player's anchors and karaoke clock.
 fn ruby_markup(
   out : StringBuilder,
   parts : Array[@reading.Segment],
   settings : Style,
+  bold : Bool,
 ) -> Unit {
   let base = bgr(settings.base)
   out.write_string(
@@ -68,13 +70,17 @@ fn ruby_markup(
       write_text(out, part.text)
       continue
     }
-    let width = 100 * part.text.char_length()
+    let width = advance(part.text, bold)
     let count = part.kana.char_length()
-    let scale = (width / count).min(50)
+    let scale = (width / count).min(500)
     let space = (width - scale * count) / 2
-    let pad = if space > 0 { "{\\alpha&HFF&\\fscx\{space}}　" } else { "" }
+    let pad = if space > 0 {
+      "{\\alpha&HFF&\\fscx\{scale_string(space)}}　"
+    } else {
+      ""
+    }
     out.write_string(pad)
-    out.write_string("{\\alpha&H00&\\fscx\{scale}}")
+    out.write_string("{\\alpha&H00&\\fscx\{scale_string(scale)}}")
     write_text(out, part.kana)
     out.write_string(pad)
   }
@@ -89,7 +95,8 @@ pub fn ruby_fits(
   size : Int32,
 ) -> Bool {
   size > 0 &&
-  text.char_length() <= 1760 / size &&
+  text.length() <= 10 * (1760 / size) &&
+  advance(text, true) <= 1760000 / size &&
   !text.contains_char('\n') &&
   !text.contains_char('\r') &&
   parts.all(part => part.kana.char_length() <= 4 * part.text.char_length())
@@ -112,8 +119,16 @@ fn guide_markup(
     if !parts.any(part => !part.kana.is_empty()) {
       return ""
     }
-    if ruby_fits(text, parts, settings.size) {
-      ruby_markup(out, parts, settings)
+    let bold = id.has_prefix("Karaoke")
+    let measured = settings.font.to_lower() == "noto sans cjk jp"
+    let unknown = !measured &&
+      parts.any(p => {
+        !p.kana.is_empty() && p.text.iter().any(c => c.is_ascii_alphabetic())
+      })
+    if !unknown &&
+      ruby_fits(text, parts, settings.size) &&
+      parts.all(p => p.kana.char_length() * 190 <= advance(p.text, bold)) {
+      ruby_markup(out, parts, settings, bold)
       return out.to_string()
     }
     Hiragana
