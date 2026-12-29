@@ -115,6 +115,10 @@ jobs:
           grep -Fq '<00:00.000>夜<00:00.250>' _build/notes.lrc
           grep -Fq '<00:00.500>星<00:00.750>' _build/notes.lrc
           run_cli check _build/notes.lrc
+          run_cli dereverb _build/notes.wav _build/live-dry.wav 0
+          cmp _build/notes.wav _build/live-dry.wav
+          run_cli live examples/ramune/ramune-stage.moonkara.json _build/notes.wav _build/live-check.json --dereverb 40
+          grep -Fq 'MoonKara.Live' _build/live-check.json
       - name: Build and test the offline editor
         run: |
           node studio/build.mjs

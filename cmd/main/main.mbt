@@ -209,6 +209,7 @@ async fn main {
     [] | ["-h"] | ["--help"] => @stdio.stdout.text.write(locale.help())
     ["check", path] => run(locale, path, None)
     ["render", path, output] => render_saved(locale, path, output)
+    ["live", ..] | ["dereverb", ..] => live_command(locale, rest)
     ["sync", a, b] =>
       sync_command(locale, a, b) catch {
         err => stop(err.to_string(), 1)
