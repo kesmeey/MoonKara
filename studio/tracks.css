@@ -46,9 +46,11 @@ button.danger{color:#ffaeb0}
 .extraCaption:is([data-anchor="3"],[data-anchor="6"],[data-anchor="9"]){text-align:right}
 #scene[data-original=true] .extraCaption{font-size:calc(6.66667cqh * var(--scale));line-height:1.2}
 #picture :is(#captions,.extraCaption),#scene[data-original=true] #captions,#prefsSample>span{--ink:#0b081b;--b:calc(var(--border)*.68);--n:calc(-1*var(--b));filter:drop-shadow(var(--n) 0 0 var(--ink)) drop-shadow(var(--b) 0 0 var(--ink)) drop-shadow(0 var(--n) 0 var(--ink)) drop-shadow(0 var(--b) 0 var(--ink)) drop-shadow(var(--cast) var(--cast) var(--cast) #08051dce) var(--outside, )}
-ruby{ruby-position:over;ruby-align:center;line-height:1.5}
-ruby.under{ruby-position:under}
-rt{font-size:.50em;font-weight:600;line-height:1.15;color:var(--base)}
+ruby{display:inline-block;position:relative;vertical-align:baseline;line-height:1.2;margin-top:.75em;white-space:pre}
+ruby.under{margin-top:0;margin-bottom:.75em}
+rt{display:block;position:absolute;font-size:.50em;font-weight:600;line-height:1.18;bottom:calc(100% + .22em);left:50%;white-space:pre;transform:translateX(calc(-50% + var(--kana-shift,0em))) scaleX(var(--kana-x,1));transform-origin:center;color:var(--base);pointer-events:none}
+ruby.under rt{bottom:auto;top:calc(100% + .22em)}
+.kanaInk{color:transparent;background:linear-gradient(90deg,var(--accent) var(--fill),var(--base) var(--fill));background-clip:text;-webkit-background-clip:text}
 @media(max-width:555px){
   #trackPanel,#findPanel{padding:12px}
   #trackBar{padding:0 11px 10px}

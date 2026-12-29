@@ -65,59 +65,60 @@ fn guides_for(
   notes : @reading.Notes,
 ) -> Array[GuideLine] {
   Array::makei(song.cues.length(), i => {
-    prepare_guide(song.cues[i].text, s, words, pins=notes.on_line(i))
+    prepare_guide(song.cues[i], s, words, pins=notes.on_line(i))
   })
 }
 
 ///|
 priv struct GuideLine {
-  above : String
-  guide : String
-  ruby : Array[@reading.Segment]
+  roman : String
+  line : @ass.ReadingLine
 }
 
 ///|
 fn prepare_guide(
-  text : String,
+  cue : @timeline.Cue,
   s : @ass.Style,
   words : Map[String, String],
   pins~ : Array[@reading.Pin] = [],
 ) -> GuideLine {
-  if s.guide is (Ruby | Dual) {
-    let parts = @ass.ruby(text, words, pins~)
-    if parts.any(p => !p.kana.is_empty()) &&
-      !@ass.ruby_fits(text, parts, s.size) {
-      if s.guide is Dual {
-        {
-          above: @ass.pronunciation(text, Hiragana, words, pins~),
-          guide: @ass.pronunciation(text, Romaji, words, pins~),
-          ruby: [],
-        }
-      } else {
-        {
-          above: "",
-          guide: @ass.pronunciation(text, Hiragana, words, pins~),
-          ruby: [],
-        }
-      }
-    } else {
-      {
-        above: "",
-        guide: if s.guide is Dual {
-          @ass.pronunciation(text, Romaji, words, pins~)
-        } else {
-          ""
-        },
-        ruby: parts,
-      }
-    }
+  let line = @ass.reading_line(cue, s, words, pins~)
+  let roman = if s.guide is (Dual | Romaji) {
+    @ass.pronunciation(cue.text, Romaji, words, pins~)
   } else {
-    {
-      above: "",
-      guide: @ass.pronunciation(text, s.guide, words, pins~),
-      ruby: [],
-    }
+    ""
   }
+  { line, roman, }
+}
+
+///|
+fn reading_span(
+  run : @ass.ReadingRun,
+  ms : Int32,
+  s : @ass.Style,
+  count : Int32,
+) -> String {
+  if run.ink.is_empty() {
+    return escape_text(run.kana)
+  }
+  let spans = StringBuilder()
+  for ink in run.ink {
+    let pct = match s.effect {
+      Sweep => {
+        let length = (ink.end_ms - ink.start_ms).max(1)
+        ((ms - ink.start_ms).max(0).min(length).to_double() *
+        100.0 /
+        length.to_double()).to_int()
+      }
+      Step => if ms >= ink.start_ms { 100 } else { 0 }
+      Focus => if ms >= ink.start_ms && ms < ink.end_ms { 100 } else { 0 }
+    }
+    let accent = @ass.accent_at(s, ink.unit, count)
+    spans.write_string(
+      "<span class=\"kanaInk\" style=\"--fill:\{pct}%;--accent:\{accent}\">\{escape_text(ink.text)}</span>",
+    )
+  }
+  spans.to_string()
 }
 
 ///|
@@ -145,7 +146,13 @@ fn lyric_line(
   let mut at = 0
   let mut unit = 0
   let mut first = 0
-  let piece = fn(text : String, kana : String) {
+  let piece = fn(
+    text : String,
+    kana : String,
+    scale : Int32,
+    shift : Int32,
+    tracked : Bool,
+  ) {
     if !kana.is_empty() {
       out.write_string(
         if s.placement is Below && !(s.guide is Dual) {
@@ -167,15 +174,10 @@ fn lyric_line(
         let duration = cue.unit_end(unit) - mark.start_ms
         let pct = match s.effect {
           Sweep => {
-            let progress = elapsed.max(0).min(duration).to_double() *
-              mark.text.length().to_double() /
-              duration.to_double()
-            ((progress - (at - first).to_double()) *
-            100.0 /
-            (end - at).to_double())
-            .min(100.0)
-            .max(0.0)
-            .to_int()
+            let a = @ass.mark_time(cue, unit, at - first)
+            let b = @ass.mark_time(cue, unit, end - first)
+            let span = (b - a).max(1)
+            ((ms - a).max(0).min(span).to_double() * 100.0 / span.to_double()).to_int()
           }
           Step => if elapsed >= 0 { 100 } else { 0 }
           Focus => if elapsed >= 0 && elapsed < duration { 100 } else { 0 }
@@ -198,26 +200,45 @@ fn lyric_line(
     }
     at = stop
     if !kana.is_empty() {
-      out.write_string("<rt>\{escape_text(kana)}</rt></ruby>")
+      let tracking = if tracked { 0.08 } else { 0.0 }
+      let ratio = scale.to_double() / (500.0 * (1.0 + tracking))
+      out.write_string(
+        "<rt style=\"letter-spacing:\{tracking}em;--kana-x:\{ratio};--kana-shift:\{shift.to_double()/500.0}em\">\{kana}</rt></ruby>",
+      )
     }
   }
-  if info.ruby.is_empty() {
-    piece(cue.text, "")
+  let count = cue.marks.length()
+  if !info.line.inline {
+    piece(cue.text, "", 0, 0, false)
   } else {
-    for part in info.ruby {
-      piece(part.text, part.kana)
+    for part in info.line.runs {
+      piece(
+        part.text,
+        reading_span(part, ms, s, count),
+        part.scale,
+        part.shift,
+        part.kana.char_length() > 1,
+      )
     }
   }
   let line = out.to_string()
-  if info.guide.is_empty() {
-    return line
+  let kana = if !info.line.inline && !info.line.runs.is_empty() {
+    "<span class=\"guide\">" +
+    info.line.runs.map(run => reading_span(run, ms, s, count)).join("") +
+    "</span>"
+  } else {
+    ""
   }
-  let reading = "<span class=\"guide\">\{escape_text(info.guide)}</span>"
-  let upper = if info.above.is_empty() {
+  let lower = if info.roman.is_empty() {
     ""
   } else {
-    "<span class=\"guide\">\{escape_text(info.above)}</span>"
+    "<span class=\"guide\">\{escape_text(info.roman)}</span>"
   }
+  if lower.is_empty() && kana.is_empty() {
+    return line
+  }
+  let upper = if s.guide is Dual { kana } else { "" }
+  let reading = if s.guide is (Dual | Romaji) { lower } else { kana }
   let pair = match (if s.guide is Dual { @ass.Below } else { s.placement }) {
     Above => reading + "<span>\{line}</span>"
     Below => "<span>\{line}</span>" + reading
@@ -261,7 +282,7 @@ fn style_sample(settings : @ass.Style) -> Unit {
       { start_ms: 900, text: "帰り道", },
     ],
   }
-  let guide = prepare_guide(cue.text, settings, {})
+  let guide = prepare_guide(cue, settings, {})
   attr("prefsSample", "style", caption_style(settings))
   markup(
     "prefsSample",

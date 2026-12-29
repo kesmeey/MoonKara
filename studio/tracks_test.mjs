@@ -41,6 +41,21 @@ try {
   await fill("prefsGradient","#abccff");
   await click("prefsApply");
   assert.equal(await page.locator("#captions ruby rt").first().textContent(),"よぞら");
+  const ink=page.locator("#captions rt .kanaInk");
+  const fills=()=>ink.evaluateAll(nodes=>nodes.map(el=>el.style.getPropertyValue("--fill")));
+  const seek=ms=>page.locator("#seek").evaluate((el,t)=>{
+    el.value=String(t);el.dispatchEvent(new Event("input"));
+  },ms);
+  const originalMs=Number(await value("seek"));
+  await seek(1100);
+  assert((await fills()).every(s=>s==="0%"),"guide must wait for the first onset");
+  await seek(1330);
+  assert.deepEqual((await fills()).slice(0,2),["50%","0%"]);
+  await seek(1675);
+  assert.deepEqual((await fills()).slice(0,2),["100%","50%"]);
+  assert.equal(await ink.nth(1).evaluate(el=>el.style.getPropertyValue("--accent")),
+    await page.locator("#captions .sweep").nth(1).evaluate(el=>el.style.getPropertyValue("--accent")));
+  await seek(originalMs);
   assert.deepEqual(await page.locator("#captions ruby").first().locator(".sweep").allTextContents(),["夜","空"]);
   assert.equal(await page.locator("#captions .sweep").last().evaluate(el=>el.style.getPropertyValue("--accent")),"#ABCCFF");
   await click("anchorToggle");
@@ -90,7 +105,8 @@ try {
   assert.equal(await read("lrc"),harmony);
   const ass=await read("ass");
   assert.equal(ass.match(/^Dialogue:/gm).length,8);
-  assert(ass.includes("よぞら") && ass.includes("星が光る") && ass.includes("\\fad(200,200)"));
+  assert(ass.includes("\\kt16\\kf34}よぞ") && ass.includes("\\kt50\\kf35}ら"));
+  assert(ass.replace(/\{[^}]*\}/g,"").includes("よぞら") && ass.includes("星が光る") && ass.includes("\\fad(200,200)"));
   await click("trackOpen");
   await page.click('#trackList [data-i="4"]');
   assert(await page.isDisabled('#trackList [data-i="5"]'));
