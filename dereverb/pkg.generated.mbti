@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/dereverb"
+
+// Values
+pub fn process(Bytes, strength? : Int32) -> Result[Bytes, String]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "kesmeey/moonkara/live"
+
+import {
+  "kesmeey/moonkara",
+  "kesmeey/moonkara/timeline",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn detect(Bytes, Array[@timeline.Cue]) -> Array[Event]
+
+pub fn scan(Bytes, @moonkara.Project, locked? : Array[Int32]) -> (Array[Event], Array[@moonkara.TailSuggestion])
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub struct Event {
+  kind : String
+  start_ms : Int32
+  end_ms : Int32
+  score : Int32
+  row : Int32
+}
+
+// Type aliases
+
+// Traits
