@@ -17,6 +17,7 @@ fn example_session() -> @workspace.Session raise {
   {
     song,
     notes: { pins: [], locked: [], },
+    evidence: @workspace.no_evidence(),
     name: "夏の夜空.lrc",
     plain: "あしたの空\n星の帰り道",
     readings: "明日\tあす\n",
@@ -333,4 +334,30 @@ test "local readings and time locks validate against the current text and marks"
     )
     is Err("lock"),
   )
+}
+
+///|
+test "review flags survive project roundtrips with empty boundaries and validate indices" {
+  let s = example_session()
+  guard @moonkara.from_lrc(
+      "[0001.00]夜<0002.00>空<0003.00>\n[0003.50]\n[0006.50]海<0007.00>",
+    )
+    is Ok(song) else {
+    fail("import")
+  }
+  let saved = { ..s, song, evidence: { weak: [(0, 1)], estimated: [1], }, }
+  let bytes = saved.encode()
+  guard @workspace.decode(bytes) is Ok((restored, _)) else { fail("decode") }
+  assert_true(restored.evidence == saved.evidence)
+  assert_eq(restored.song.window_end(0), Some(3500))
+  assert_eq(restored.encode(), bytes)
+  for
+    invalid in [
+      { ..saved, evidence: { weak: [(0, 2)], estimated: [], }, },
+      { ..saved, evidence: { weak: [(0, 0), (0, 0)], estimated: [], }, },
+      { ..saved, evidence: { weak: [], estimated: [8], }, },
+      { ..saved, evidence: { weak: [(-1, 0)], estimated: [], }, },
+    ] {
+    assert_true(@workspace.decode(invalid.encode()) is Err("evidence"))
+  }
 }

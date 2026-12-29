@@ -36,6 +36,7 @@ fn Studio::active_session(self : Studio) -> @workspace.Session {
   let snapshot : @workspace.Session = {
     song: v.song,
     notes: v.notes,
+    evidence: { weak: self.review.weak, estimated: self.review.estimated, },
     name: v.name,
     plain: self.plain,
     readings: self.dictionary_text,

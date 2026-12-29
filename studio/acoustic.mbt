@@ -96,7 +96,7 @@ fn Studio::speech_labels(self : Studio) -> Unit {
   text(
     "allLines",
     l.pick(
-      "对齐未标注行", "未設定の行を処理", "Align unmarked lines",
+      "对齐待打点和估算行", "未設定・推定の行を処理", "Align untimed and estimated lines",
     ),
   )
   text(
@@ -133,8 +133,15 @@ fn Studio::speech_controls(self : Studio) -> Unit {
   )
   let song = self.view.song
   disable("model", self.busy || !has_runtime())
-  disable("oneLine", blocked || !song.cues[self.view.row].marks.is_empty())
-  disable("allLines", blocked || song.timed_count() == song.cues.length())
+  disable("oneLine", blocked || !self.can_retry(self.view.row))
+  disable(
+    "allLines",
+    blocked ||
+    (
+      song.timed_count() == song.cues.length() &&
+      !self.review.estimated.any(i => self.can_retry(i))
+    ),
+  )
   text(
     "model",
     if self.ready {
@@ -176,7 +183,8 @@ fn Studio::speech_prompt(self : Studio) -> Unit {
       "尚未载入音频。", "音源を開いてください。", "No audio loaded.",
     )
   } else if self.alignment is TimedLines &&
-    self.view.song.timed_count() == self.view.song.cues.length() {
+    self.view.song.timed_count() == self.view.song.cues.length() &&
+    !self.review.estimated.any(i => self.can_retry(i)) {
     l.pick(
       "所有行都已有逐字时间。可切换到“局部”重做选定行。",
       "すべての行に時刻があります。「範囲」で選んだ行を再同期できます。",
@@ -227,7 +235,14 @@ fn Studio::speech_error(self : Studio, code : String) -> Unit {
 }
 
 ///|
+fn Studio::can_retry(self : Studio, i : Int32) -> Bool {
+  !self.view.notes.locked.contains(i) &&
+  (self.view.song.cues[i].marks.is_empty() || self.review.estimated.contains(i))
+}
+
+///|
 priv struct Job {
+  replaced : Array[Int32]
   data : Bytes
   rows : Array[Int32]
   mut song : @moonkara.Project
@@ -274,12 +289,14 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
           logits,
           self.dictionary,
           pins=self.view.notes.on_line(row),
+          retry_estimate=self.review.estimated.contains(row),
           singing=self.singing,
         ) {
         Ok((song, weak)) => {
           for unit in weak {
             job.weak.push((row, unit))
           }
+          job.replaced.push(row)
           job.song = song
           job.aligned += 1
         }
@@ -299,18 +316,42 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
   let u = job.unknown.length()
   let missing = if u == 0 { "" } else { "\n" + job.unknown.join("\n") }
   let other = n - a - u
-  if a > 0 {
-    let repairs = job.weak.filter(p => self.view.song.cues[p.0].marks.is_empty())
+  // After a failed mixed-language window, estimate only the attempted
+  // untimed rows. Mark every such result explicitly in the review queue.
+  let estimated = self.review.estimated.filter(i => !job.replaced.contains(i))
+  let old_count = estimated.length()
+  if self.wav is Some(wav) && a < n {
+    let rows = job.rows.filter(i => {
+      job.song.cues[i].marks.is_empty() &&
+      job.song.cues[i].text
+      .iter()
+      .any(c => {
+        c.is_ascii_alphabetic() || c is ('Ａ'..<='Ｚ' | 'ａ'..<='ｚ')
+      })
+    })
+    if !rows.is_empty() {
+      let fallback = job.song.draft(wav, rows~)
+      for i in rows {
+        if !fallback.project.cues[i].marks.is_empty() {
+          estimated.push(i)
+        }
+      }
+      job.song = fallback.project
+    }
+  }
+  let f = estimated.count_if(i => job.rows.contains(i))
+  if a > 0 || estimated.length() > old_count {
+    let repairs = job.weak.filter(p => job.replaced.contains(p.0))
     let (song, _) = job.song.repair_phrases(repairs, self.view.notes, self.wav)
-    self.replace({ ..self.view, song, unit: 0, }, evidence=job.weak)
+    self.replace({ ..self.view, song, unit: 0, }, evidence=job.weak, estimated~)
   }
   self.speech_controls()
   text(
     "speechStatus",
     l.pick(
-      "完成 \{a} 行，读音缺失 \{u} 行，声音证据不足 \{other} 行。未对齐的行保留原样。",
-      "完了 \{a} 行、読み不明 \{u} 行、音声の根拠不足 \{other} 行。未処理の行は維持しました。",
-      "Aligned \{a}. Missing readings: \{u}. Insufficient audio: \{other}. Other lines are unchanged.",
+      "完成 \{a} 行声学对齐。读音缺失 \{u} 行，证据不足 \{other} 行。其中按音量估算 \{f} 行，待打点 \{n-a-f} 行。",
+      "同期 \{a} 行。読み不明 \{u} 行、根拠不足 \{other} 行。うち音量推定 \{f} 行、未設定 \{n-a-f} 行。",
+      "Aligned \{a}. Missing readings: \{u}. Weak evidence: \{other}. Level estimates: \{f}. Untimed: \{n-a-f}.",
     ) +
     missing,
   )
@@ -320,8 +361,8 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
 fn Studio::start_job(self : Studio, all : Bool) -> Unit {
   guard self.raw_wav is Some(data) && self.ready && !self.busy else { return }
   let rows = []
-  for i, cue in self.view.song.cues {
-    if cue.marks.is_empty() && (all || i == self.view.row) {
+  for i in 0..<self.view.song.cues.length() {
+    if (all || i == self.view.row) && self.can_retry(i) {
       rows.push(i)
     }
   }
@@ -333,6 +374,7 @@ fn Studio::start_job(self : Studio, all : Bool) -> Unit {
       rows,
       song: self.view.song,
       aligned: 0,
+      replaced: [],
       unknown: [],
       weak: self.review.weak.copy(),
     },

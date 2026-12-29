@@ -6,6 +6,7 @@ import {
   "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/subtitle/ass",
   "kesmeey/moonkara/ui",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -15,9 +16,17 @@ pub fn decode_mix(String) -> Result[Mix, String]
 
 pub fn language_code(@ui.Locale) -> String
 
+pub fn no_evidence() -> Evidence
+
 // Errors
 
 // Types and methods
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Evidence {
+  weak : Array[(Int32, Int32)]
+  estimated : Array[Int32]
+}
+
 pub(all) struct Mix {
   tracks : Array[Track]
   active : Int32
@@ -27,6 +36,7 @@ pub fn Mix::encode(Self) -> String
 pub(all) struct Session {
   song : @moonkara.Project
   notes : @reading.Notes
+  evidence : Evidence
   name : String
   plain : String
   readings : String

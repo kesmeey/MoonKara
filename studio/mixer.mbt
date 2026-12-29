@@ -33,16 +33,9 @@ fn new_slot(track : @workspace.Track) -> Slot {
     track,
     words,
     history: [],
-    review: review_state(),
+    review: review_state(evidence=s.evidence),
     timing: timeline_state(),
     guides: guides_for(s.song, s.settings, words, s.notes),
-  }
-}
-
-///|
-fn Studio::invalidate_audio(self : Studio) -> Unit {
-  for slot in self.mixer.slots {
-    slot.review.invalidate()
   }
 }
 
@@ -291,6 +284,7 @@ fn Studio::add_track(self : Studio, copy : Bool) -> Unit {
   let name = if title.is_empty() { role_name(l, role) } else { title }
   let session : @workspace.Session = {
     ..self.active_session(),
+    evidence: @workspace.no_evidence(),
     song,
     notes: if copy {
       self.view.notes

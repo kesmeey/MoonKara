@@ -81,6 +81,29 @@ try {
   assert.deepEqual(JSON.parse(await read()), original);
   assert(await page.isDisabled("#undo"));
 
+  // Local diagnostics are track-specific and survive loading media.
+  const withFlags={...original, evidence:{weak:[[0,1]],estimated:[]}};
+  await open();
+  await importFile(withFlags);
+  await page.waitForSelector("#sessionPanel",{state:"hidden"});
+  await click("reviewOpen");
+  await select("reviewFilter","ctc");
+  assert.equal(await page.locator("#reviewList button").count(),1);
+  await click("reviewClose");
+  const [chooser]=await Promise.all([page.waitForEvent("filechooser"),click("load")]);
+  await chooser.setFiles(join("examples","ramune","ramune.mp3"));
+  await page.waitForFunction(()=>document.getElementById("media").readyState>=2);
+  await click("reviewOpen");
+  await select("reviewFilter","ctc");
+  assert.equal(await page.locator("#reviewList button").count(),1);
+  await click("reviewClose");
+  await open();
+  await importFile({...original,evidence:{weak:[[0,80]],estimated:[]}});
+  await page.waitForFunction(()=>document.getElementById("sessionError").textContent.length>0);
+  assert.deepEqual(JSON.parse(await read()).evidence,withFlags.evidence);
+  await importFile(original);
+  await page.waitForSelector("#sessionPanel",{state:"hidden"});
+
   // Dismissing recovery must protect the previous work, even after an edit.
   await page.reload();
   await click("sessionClose");

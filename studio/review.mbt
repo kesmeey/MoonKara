@@ -1,5 +1,6 @@
 ///|
 priv struct HistoryEntry {
+  estimated : Array[Int32]
   word_change : (String, String)?
   view : Snapshot
   weak : Array[(Int32, Int32)]
@@ -8,6 +9,7 @@ priv struct HistoryEntry {
 
 ///|
 priv struct ReviewState {
+  mut estimated : Array[Int32]
   mut epoch : Int32
   mut weak : Array[(Int32, Int32)]
   mut issues : Array[@moonkara.ReviewIssue]
@@ -16,12 +18,21 @@ priv struct ReviewState {
 }
 
 ///|
-fn review_state() -> ReviewState {
-  { epoch: 0, weak: [], issues: [], by_line: {}, by_unit: {}, }
+fn review_state(
+  evidence~ : @workspace.Evidence = @workspace.no_evidence(),
+) -> ReviewState {
+  {
+    estimated: evidence.estimated,
+    epoch: 0,
+    weak: evidence.weak,
+    issues: [],
+    by_line: {},
+    by_unit: {},
+  }
 }
 
 ///|
-/// A change of recording or readings invalidates every old model result,
+/// A change of readings invalidates every old model result,
 /// including any results attached to snapshots still in the undo stack.
 fn ReviewState::invalidate(self : ReviewState) -> Unit {
   self.epoch += 1
@@ -57,6 +68,17 @@ fn Studio::refresh_review(self : Studio) -> Unit {
   r.by_line.clear()
   r.by_unit.clear()
   let issues = song.review(self.wav)
+  for row in r.estimated {
+    if song.cues.get(row) is Some(cue) && cue.marks.get(0) is Some(m) {
+      issues.push({
+        row,
+        unit: 0,
+        code: "estimated",
+        at_ms: m.start_ms,
+        duration_ms: cue.end_ms - m.start_ms,
+      })
+    }
+  }
   for key in r.weak {
     let (row, unit) = key
     guard song.cues.get(row) is Some(cue) && cue.marks.get(unit) is Some(m) else {
@@ -115,7 +137,10 @@ fn Studio::review_labels(self : Studio) -> Unit {
       "声学证据不足", "音声根拠が弱い箇所", "Weak model evidence",
     ),
   )
-  text("reviewPending", l.pick("待打点", "未設定", "Untimed"))
+  text(
+    "reviewPending",
+    l.pick("待打点或估算", "未設定・推定", "Untimed / estimated"),
+  )
   text(
     "reviewGuide",
     if self.wav is None {
@@ -126,9 +151,9 @@ fn Studio::review_labels(self : Studio) -> Unit {
       )
     } else {
       l.pick(
-        "点选提示可定位复听。停顿、和声也可能触发提示，时间不会自动改动。",
-        "項目を選んで再生位置に移動できます。休符やハモリでも表示されます。時刻は変わりません。",
-        "Select a finding to jump to it. Rests and harmonies can trigger warnings. Timings stay unchanged.",
+        "点选提示可定位复听。声学和估算标记来自上次打轴，换音源后可重试。",
+        "項目を選択して試聴できます。前回の同期・推定の記録は別音源でも確認できます。",
+        "Select a finding to listen. Saved alignment flags and estimates refer to the last timing pass, even after changing audio.",
       )
     },
   )
@@ -138,7 +163,7 @@ fn Studio::review_labels(self : Studio) -> Unit {
 fn category(code : String) -> String {
   match code {
     "weak_ctc" => "ctc"
-    "untimed" => "pending"
+    "untimed" | "estimated" => "pending"
     "silent" | "silent_tail" | "late_start" => "audio"
     _ => "timing"
   }
@@ -148,14 +173,18 @@ fn category(code : String) -> String {
 fn reason(l : @ui.Locale, issue : @moonkara.ReviewIssue) -> String {
   let ms = issue.duration_ms.to_string() + " ms"
   match issue.code {
+    "estimated" =>
+      l.pick(
+        "按音量估算，请复听", "音量から推定・要確認", "Level estimate · check by ear",
+      )
     "untimed" =>
       l.pick(
         "尚未标注逐字时间", "単語の時刻なし", "No word timing",
       )
     "weak_ctc" =>
       l.pick(
-        "声学证据较弱，建议复听", "音声の根拠が弱いため要確認",
-        "Weak model evidence",
+        "上次对齐证据较弱，建议复听", "前回の音声の根拠が弱いため要確認",
+        "Weak evidence in the last alignment",
       )
     "short" =>
       l.pick("单元过短", "短い区間", "Short unit") + " · " + ms

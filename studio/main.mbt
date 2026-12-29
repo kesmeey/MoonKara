@@ -79,6 +79,7 @@ fn Studio::replace(
   next : Snapshot,
   evidence? : Array[(Int32, Int32)],
   word_change? : (String, String),
+  estimated? : Array[Int32],
 ) -> Unit {
   self.pause()
   let v = self.view
@@ -107,9 +108,16 @@ fn Studio::replace(
   let r = self.review
   self.history.push({
     word_change,
+    estimated: r.estimated,
     view: self.view,
     weak: r.weak,
     epoch: r.epoch,
+  })
+  r.estimated = estimated.unwrap_or_else(fn() {
+    r.estimated.filter(i => {
+      v.song.same_timing(next.song, i) &&
+      v.song.cues[i].text == next.song.cues[i].text
+    })
   })
   r.weak = match evidence {
     Some(entries) => entries
@@ -157,6 +165,7 @@ fn Studio::load_lyrics(
           ms: song.cues[0].start_ms,
         },
         evidence=[],
+        estimated=[],
       )
     }
   }
@@ -168,7 +177,6 @@ fn Studio::load_wave(self : Studio, name : String, data : Bytes) -> Unit {
     Err(code) => notify(self.locale.reason(code))
     Ok(audio) => {
       self.pause()
-      self.invalidate_audio()
       self.wav = Some(audio)
       self.raw_wav = Some(data)
       self.wav_name = name
@@ -191,7 +199,13 @@ fn Studio::estimate(self : Studio) -> Unit {
   guard self.wav is Some(audio) else { return }
   let { estimated, kept, skipped, project, } = self.view.song.draft(audio)
   if estimated > 0 {
-    self.replace({ ..self.view, song: project, unit: 0, })
+    let rows = self.review.estimated.copy()
+    for i, c in project.cues {
+      if self.view.song.cues[i].marks.is_empty() && !c.marks.is_empty() {
+        rows.push(i)
+      }
+    }
+    self.replace({ ..self.view, song: project, unit: 0, }, estimated=rows)
   }
   notify(
     self.locale.pick(
@@ -297,6 +311,7 @@ fn Studio::wire(self : Studio) -> Unit {
     if self.history.pop() is Some(previous) {
       self.pause()
       self.view = previous.view
+      self.review.estimated = previous.estimated
       if previous.word_change is Some((before, after)) &&
         self.dictionary_text == after &&
         @reading.dictionary(before) is Ok(words) {
@@ -361,7 +376,6 @@ fn Studio::wire(self : Studio) -> Unit {
   on("detach", "click", fn() {
     media_cancel()
     self.replace_video("")
-    self.invalidate_audio()
     self.pause()
     self.wav = None
     self.raw_wav = None

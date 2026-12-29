@@ -98,6 +98,7 @@ fn Studio::apply_plain(
       let notes = self.match_notes()
       let (song, _) = song.repair_phrases(evidence, notes, self.wav)
       let n = song.cues.length()
+      let pending = n - song.timed_count()
       let name = if self.wav_name.is_empty() {
         "MoonKara"
       } else {
@@ -106,6 +107,7 @@ fn Studio::apply_plain(
       self.replace(
         { song, notes, name, row: 0, unit: 0, ms: song.cues[0].start_ms, },
         evidence~,
+        estimated=if draft { Array::makei(n, i => i) } else { [] },
       )
       self.speech_controls()
       modal(false)
@@ -116,6 +118,12 @@ fn Studio::apply_plain(
             "已按音量估算 \{n} 行。请试听校准。",
             "音量から \{n} 行を推定しました。再生して確認してください。",
             "Drafted \{n} lines from levels. Review by ear.",
+          )
+        } else if pending > 0 {
+          l.pick(
+            "已对齐 \{n-pending} 行，\{pending} 行待打点。请在“复核”中查看。",
+            "\{n-pending} 行を同期、未設定の \{pending} 行を確認してください。",
+            "Aligned \{n-pending} lines. Review \{pending} untimed lines.",
           )
         } else {
           l.pick(

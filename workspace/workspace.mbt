@@ -1,9 +1,23 @@
 ///|
+/// Recorded alignment findings. Waveform-dependent checks are recalculated.
+#derive(ToJson, FromJson, Eq)
+pub(all) struct Evidence {
+  weak : Array[(Int32, Int32)]
+  estimated : Array[Int32]
+}
+
+///|
+pub fn no_evidence() -> Evidence {
+  { weak: [], estimated: [], }
+}
+
+///|
 /// A complete editable snapshot, independent of a browser or audio device.
 /// The original media and model files are intentionally excluded.
 pub(all) struct Session {
   song : @moonkara.Project
   notes : @reading.Notes
+  evidence : Evidence
   name : String
   plain : String
   readings : String
@@ -77,6 +91,7 @@ priv struct Document {
   name : String
   lyrics : String
   notes : @reading.Notes
+  evidence : Evidence
   plain : String
   readings : String
   language : String
@@ -104,6 +119,7 @@ fn Session::document(self : Session) -> Json {
     name: self.name,
     lyrics: self.song.to_lrc(),
     notes: self.notes,
+    evidence: self.evidence,
     plain: self.plain,
     readings: self.readings,
     language: language_code(self.language),
@@ -257,6 +273,9 @@ fn decode_session(
   if !root.contains("notes") {
     root["notes"] = @json.to_json(@reading.empty_notes())
   }
+  if !root.contains("evidence") {
+    root["evidence"] = @json.to_json(no_evidence())
+  }
   let d : Document = @json.from_json(json) catch { _ => return Err("format") }
   guard d.format == "MoonKara" && d.version == 1 else { return Err("format") }
   let language : @ui.Locale = match d.language {
@@ -269,17 +288,8 @@ fn decode_session(
   guard @reading.dictionary(d.readings) is Ok(words) else {
     return Err("readings")
   }
-  // Saved lyrics contain exactly one timestamped row per line. A repeated
-  // anchor in a hand-edited JSON file must not silently change row indices.
-  let mut rows = 0
-  for c in d.lyrics {
-    if c == '\n' {
-      rows += 1
-    }
-  }
-  guard @moonkara.from_lrc(d.lyrics) is Ok(song) &&
-    rows == song.cues.length() &&
-    song.to_lrc() == d.lyrics else {
+  // The normalized representation includes optional standalone stop rows.
+  guard @moonkara.from_lrc(d.lyrics) is Ok(song) && song.to_lrc() == d.lyrics else {
     return Err("lyrics")
   }
   guard d.row >= 0 &&
@@ -311,7 +321,25 @@ fn decode_session(
     }
     prev = row
   }
+  let seen : Map[(Int32, Int32), Bool] = Map([])
+  for key in d.evidence.weak {
+    guard song.cues.get(key.0) is Some(cue) &&
+      cue.marks.get(key.1) is Some(_) &&
+      !seen.contains(key) else {
+      return Err("evidence")
+    }
+    seen[key] = true
+  }
+  for row in d.evidence.estimated {
+    guard song.cues.get(row) is Some(cue) &&
+      !cue.marks.is_empty() &&
+      !seen.contains((row, -1)) else {
+      return Err("evidence")
+    }
+    seen[(row, -1)] = true
+  }
   let session : Session = {
+    evidence: d.evidence,
     song,
     notes: d.notes,
     name: d.name,
