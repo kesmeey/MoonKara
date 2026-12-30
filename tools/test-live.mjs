@@ -46,6 +46,7 @@ writeFileSync(file(stem), stereo);
 run(["--lang", "ja", "live", project, mix, "確認 01.json"]);
 const report = readFileSync(file("確認 01.json"), "utf8");
 const data = JSON.parse(report);
+assert(Array.isArray(data.splits) && Array.isArray(data.gaps));
 assert.equal(data.format, "MoonKara.Live");
 assert.equal(data.version, 1);
 assert.deepEqual([data.sample_rate, data.channels, data.duration_ms, data.active, data.dereverb],

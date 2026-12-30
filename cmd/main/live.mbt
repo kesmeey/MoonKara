@@ -24,6 +24,8 @@ priv struct LiveReport {
   dereverb : Int32
   events : Array[@live.Event]
   tails : Array[@moonkara.TailSuggestion]
+  splits : Array[@moonkara.PauseSplit]
+  gaps : Array[@live.VocalGap]
 }
 
 ///|
@@ -117,6 +119,11 @@ fn live_report(
     dereverb: strength,
     events,
     tails,
+    splits: match @audio.decode_wav(signal) {
+      Ok(level) => track.song.pause_splits(level, notes=track.notes)
+      Err(_) => []
+    },
+    gaps: @live.missing_vocals(signal, track.song.cues),
   }
 }
 

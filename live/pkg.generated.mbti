@@ -10,6 +10,8 @@ import {
 // Values
 pub fn detect(Bytes, Array[@timeline.Cue]) -> Array[Event]
 
+pub fn missing_vocals(Bytes, Array[@timeline.Cue], peaks? : Array[Int32]) -> Array[VocalGap]
+
 pub fn scan(Bytes, @moonkara.Project, locked? : Array[Int32]) -> (Array[Event], Array[@moonkara.TailSuggestion])
 
 // Errors
@@ -22,6 +24,13 @@ pub struct Event {
   end_ms : Int32
   score : Int32
   row : Int32
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct VocalGap {
+  start_ms : Int32
+  end_ms : Int32
+  score : Int32
 }
 
 // Type aliases
