@@ -211,6 +211,9 @@ pub fn Session::apply_edition(
         stops[i] = end
       }
     }
+    if self.notes.locked.contains(line.origin) && end != c.end_ms {
+      return Err("locked")
+    }
     let until = line.stop.unwrap_or(end)
     occupied = occupied.max(until)
     if line.edited {

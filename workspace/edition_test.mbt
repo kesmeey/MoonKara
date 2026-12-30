@@ -150,3 +150,13 @@ test "edition rejects stale inputs, drift into locks and new collisions atomical
   )
   assert_eq(song.encode(), before)
 }
+
+///|
+test "a new occurrence cannot shorten an implicitly timed locked lyric" {
+  let s = edition_session("[00:01]ここに\n[00:08]ほし<00:09>")
+  let session = { ..s, notes: { ..s.notes, locked: [0], }, }
+  let other = edition_session("[00:03]ほし<00:04>")
+  let extra = [(1, other.song.cues[0], [])]
+  assert_true(session.apply_edition([], extra, []) is Err(_))
+  assert_eq(session.song.cues[0].end_ms, 5000)
+}
