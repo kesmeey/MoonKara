@@ -5,6 +5,7 @@ import {
   "kesmeey/moonkara",
   "kesmeey/moonkara/lyrics/reading",
   "kesmeey/moonkara/subtitle/ass",
+  "kesmeey/moonkara/timeline",
   "kesmeey/moonkara/ui",
   "moonbitlang/core/json",
 }
@@ -46,6 +47,7 @@ pub(all) struct Session {
   unit : Int32
   ms : Int32
 }
+pub fn Session::apply_edition(Self, Array[(Int32, @timeline.Cue, Array[Int32])], Array[(Int32, @timeline.Cue, Array[Int32])], Array[@moonkara.PauseSplit]) -> Result[Self, String]
 pub fn Session::encode(Self) -> String
 
 pub(all) struct Track {

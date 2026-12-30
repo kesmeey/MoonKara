@@ -66,6 +66,7 @@ fn phrase(
   words : Map[String, String],
   singing : Bool,
   pins~ : Array[@reading.Pin] = [],
+  unresolved~ : Array[Int32]? = None,
 ) -> Result[Phrase, String] {
   let ids = []
   let pieces = []
@@ -73,6 +74,25 @@ fn phrase(
   let mut prefix = ""
   let segments = @reading.analyze(text, words, pins~)
   for i, s in segments {
+    // Only the version locator may search from the readable portions.
+    // Keep unresolved text in its neighbouring display unit. Never assign
+    // it a guessed pronunciation or apply this to ordinary alignment.
+    if unresolved is Some(indices) &&
+      (
+        s.unknown ||
+        (
+          s.kana.is_empty() &&
+          s.text.iter().any(c => c is ('0'..<='9' | '０'..<='９'))
+        )
+      ) {
+      indices.push((pieces.length() - 1).max(0))
+      if pieces.is_empty() {
+        prefix += s.text
+      } else {
+        pieces[pieces.length() - 1] += s.text
+      }
+      continue
+    }
     if s.unknown {
       return Err("unknown_word")
     }

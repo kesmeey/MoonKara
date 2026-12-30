@@ -16,11 +16,15 @@ pub fn compare_live(Candidate?, Candidate?, threshold_ms? : Int32) -> Decision
 
 pub fn draft_plain(String, @audio.Envelope) -> Result[Project, PlainError]
 
+pub fn from_cues(Array[@timeline.Cue], Map[Int32, Int32]) -> Project?
+
 pub fn from_lrc(String) -> Result[Project, ImportError]
 
 pub fn looks_untimed(String) -> Bool
 
 pub fn plan_plain(String, Int32, Map[String, String], singing? : Bool, notes? : @reading.Notes, first_row? : Int32, partial? : Bool) -> Result[PlainPlan, PlainError]
+
+pub fn response_boundary(String, space? : Bool) -> Int32?
 
 // Errors
 
@@ -54,10 +58,38 @@ pub struct Draft {
   skipped : Int32
 }
 
+pub struct Edition {
+  placements : Array[Placement]
+  peaks : Array[Int32]
+}
+
+type EditionPlan
+pub fn EditionPlan::finish(Self) -> Result[Edition, PlainError]
+pub fn EditionPlan::next_window(Self) -> PlainWindow?
+pub fn EditionPlan::push_window(Self, FixedArray[Float]?) -> Result[Unit, PlainError]
+
 pub(all) enum ImportError {
   InvalidLines(Array[@lrc.Issue])
   EmptyLyrics
   InvalidStart(Int32)
+}
+
+#derive(@json.ToJson)
+pub(all) struct PauseSplit {
+  row : Int32
+  at : Int32
+  left_end_ms : Int32
+  right_start_ms : Int32
+  gap_ms : Int32
+}
+
+pub struct Placement {
+  row : Int32
+  cue : @timeline.Cue
+  weak : Array[Int32]
+  score : Int32
+  reprise : Bool
+  partial_reading : Bool
 }
 
 pub(all) enum PlainError {
@@ -97,7 +129,9 @@ pub fn Project::live_context(Self, Int32, Int32, Map[String, String], notes? : @
 pub fn Project::live_estimate(Self, Int32, @audio.Envelope?) -> @timeline.Cue?
 pub fn Project::mark_by_taps(Self, Int32, Array[Int32]) -> Self?
 pub fn Project::parallel_text(Self, String) -> Result[Self, String]
+pub fn Project::pause_splits(Self, @audio.Envelope, notes? : @reading.Notes) -> Array[PauseSplit]
 pub fn Project::plan_blocks(Self, Int32, Int32, Int32, Int32, Int32, Map[String, String], singing? : Bool, notes? : @reading.Notes) -> Result[Blocks, RealignError]
+pub fn Project::plan_edition(Self, Int32, Map[String, String], notes? : @reading.Notes) -> Result[EditionPlan, PlainError]
 pub fn Project::plan_realign(Self, Int32, Int32, Int32, Int32, Int32, Map[String, String], singing? : Bool, notes? : @reading.Notes) -> Result[RealignPlan, RealignError]
 pub fn Project::realign_bounds(Self, Int32, Int32, Int32) -> Result[RealignBounds, String]
 pub fn Project::repair_phrases(Self, Array[(Int32, Int32)], @reading.Notes, @audio.Envelope?, first? : Int32, last? : Int32, force? : Bool) -> (Self, Int32)
@@ -106,6 +140,7 @@ pub fn Project::retime(Self, Int32, Int32, Int32, Int32) -> Self?
 pub fn Project::review(Self, @audio.Envelope?) -> Array[ReviewIssue]
 pub fn Project::same_timing(Self, Self, Int32) -> Bool
 pub fn Project::shift(Self, Int32) -> Self?
+pub fn Project::split_responses(Self, Array[Int32], notes? : @reading.Notes, weak? : Array[(Int32, Int32)], estimated? : Array[Int32], inline? : Bool) -> Result[(VoicePart, VoicePart), String]
 pub fn Project::suggest_tails(Self, Bytes, locked? : Array[Int32]) -> Array[TailSuggestion]
 pub fn Project::timed_count(Self) -> Int32
 pub fn Project::to_ass(Self) -> String
@@ -149,6 +184,13 @@ pub struct TailSuggestion {
   crosses_stop : Bool
   limit_ms : Int32
   identity : Int32
+}
+
+pub struct VoicePart {
+  song : Project
+  notes : @reading.Notes
+  weak : Array[(Int32, Int32)]
+  estimated : Array[Int32]
 }
 
 // Type aliases
