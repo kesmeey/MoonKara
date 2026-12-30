@@ -5,6 +5,7 @@ pub struct Probe {
   at_ms : Int32
   lag_ms : Int32?
   similarity : Double
+  source : String
 }
 
 ///|
@@ -51,7 +52,7 @@ fn probe(
     power += v * v
   }
   if mean < 0.0001 || power < 0.0000001 {
-    return { at_ms: center, lag_ms: None, similarity: 0.0, }
+    return { at_ms: center, lag_ms: None, similarity: 0.0, source: "envelope", }
   }
   let lo = (-span).max(-start)
   let hi = span.min(b.length() - n - start)
@@ -91,6 +92,7 @@ fn probe(
       None
     },
     similarity: best.min(1.0),
+    source: "envelope",
   }
 }
 
@@ -104,8 +106,54 @@ fn middle(xs : Array[Int32]) -> Int32 {
 ///|
 /// Read-only seven-window check. Reports an uncertain result for a repeated
 /// rhythm, too few usable windows or offsets that fit neither simple model.
-pub fn diagnose(reference : Envelope, other : Envelope) -> Sync {
-  let probes = []
+/// When the original PCM is available, verify local waveform agreement
+/// independently of the level envelope. The two WAVs must correspond to
+/// the supplied envelopes. Existing envelope-only clients remain supported.
+pub fn diagnose(
+  reference : Envelope,
+  other : Envelope,
+  pcm? : (Bytes, Bytes),
+) -> Sync {
+  let size = reference.energy.length().min(other.energy.length())
+  if size < 300 {
+    return classify([])
+  }
+  let a = attacks(reference)
+  let b = attacks(other)
+  let n = (size / 8).min(680).max(80)
+  let span = (1000).min(size / 3)
+  let margin = (size / 16).min(1100)
+  let levels = Array::makei(7, i => {
+    let start = margin + (size - n - 2 * margin) * i / 6
+    probe(a, b, start, n, span)
+  })
+  guard pcm is Some((left, right)) &&
+    parse_wave(left) is Ok(x) &&
+    parse_wave(right) is Ok(y) &&
+    x.rate <= 96000 &&
+    y.rate <= 96000 else {
+    return classify(levels)
+  }
+  let duration = x.sync_length().min(y.sync_length())
+  guard duration >= (size - 1) * 10 else { return classify(levels) }
+  let waves = levels.map(p => {
+    waveform_probe(x, y, p.at_ms, (n * 10).min(2000), span * 10, duration)
+  })
+  // A missing waveform match is common for heavily processed vocals.
+  // Prefer a coherent, widely distributed set of waveform matches, keeping
+  // conflicting measurements visible instead of rejecting isolated shifts.
+  if waves.count_if(p => p.lag_ms is Some(_)) >= 4 &&
+    (waves[0].lag_ms is Some(_) || waves[1].lag_ms is Some(_)) &&
+    (waves[5].lag_ms is Some(_) || waves[6].lag_ms is Some(_)) {
+    return classify(waves)
+  }
+  classify(
+    waves.mapi((i, p) => if p.lag_ms is Some(_) { p } else { levels[i] }),
+  )
+}
+
+///|
+fn classify(probes : Array[Probe]) -> Sync {
   let unclear : Sync = {
     kind: "uncertain",
     lag_ms: None,
@@ -113,21 +161,9 @@ pub fn diagnose(reference : Envelope, other : Envelope) -> Sync {
     interval_ms: None,
     probes,
   }
-  let size = reference.energy.length().min(other.energy.length())
-  if size < 300 {
-    return unclear
-  }
-  let a = attacks(reference)
-  let b = attacks(other)
-  let n = (size / 8).min(680).max(80)
-  let span = (1000).min(size / 3)
-  let margin = (size / 16).min(1100)
   let time = []
   let lag = []
-  for i in 0..<7 {
-    let start = margin + (size - n - 2 * margin) * i / 6
-    let p = probe(a, b, start, n, span)
-    probes.push(p)
+  for p in probes {
     if p.lag_ms is Some(d) {
       time.push(p.at_ms)
       lag.push(d)

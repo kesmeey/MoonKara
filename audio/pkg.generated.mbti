@@ -9,7 +9,7 @@ import {
 // Values
 pub fn decode_wav(Bytes) -> Result[Envelope, String]
 
-pub fn diagnose(Envelope, Envelope) -> Sync
+pub fn diagnose(Envelope, Envelope, pcm? : (Bytes, Bytes)) -> Sync
 
 pub fn encode_wav(FixedArray[Float], Int32, right? : FixedArray[Float]) -> Result[Bytes, String]
 
@@ -34,6 +34,7 @@ pub struct Probe {
   at_ms : Int32
   lag_ms : Int32?
   similarity : Double
+  source : String
 }
 
 #derive(@json.ToJson)

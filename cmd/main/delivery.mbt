@@ -65,7 +65,10 @@ async fn ff(stage : String, args : Array[String]) -> @process.ProcessResult {
 }
 
 ///|
-async fn decode_levels(stage : String, source : String) -> @audio.Envelope {
+async fn decode_levels(
+  stage : String,
+  source : String,
+) -> (@audio.Envelope, Bytes) {
   let args = media_input(source)
   args.append([
     "-map", "0:a:0", "-vn", "-sn", "-dn", "-ac", "1", "-ar", "8000", "-t", "1801",
@@ -74,11 +77,11 @@ async fn decode_levels(stage : String, source : String) -> @audio.Envelope {
   ignore(ff(stage, args))
   let path = stage + "/compare.wav"
   defer @fs.remove(path, allow_missing=true)
-  guard @audio.decode_wav(@fs.read_binary(path)) is Ok(env) &&
-    env.duration_ms <= 1800000 else {
+  let pcm = @fs.read_binary(path)
+  guard @audio.decode_wav(pcm) is Ok(env) && env.duration_ms <= 1800000 else {
     fail("Audio must be at most 30 min")
   }
-  env
+  (env, pcm)
 }
 
 ///|
@@ -89,7 +92,7 @@ async fn sync_command(l : @ui.Locale, a : String, b : String) -> Unit {
   defer @fs.remove(stage, recursive=true)
   let first = decode_levels(stage, media_path(a))
   let second = decode_levels(stage, media_path(b))
-  let report = @audio.diagnose(first, second)
+  let report = @audio.diagnose(first.0, second.0, pcm=(first.1, second.1))
   @stdio.stdout.text.write(
     @ui.sync_summary(report, l) +
     "\n" +
@@ -218,7 +221,7 @@ async fn production(
   if backing is Some(music) {
     let original = decode_levels(stage, input)
     let other = decode_levels(stage, music)
-    let report = @audio.diagnose(original, other)
+    let report = @audio.diagnose(original.0, other.0, pcm=(original.1, other.1))
     let desc = @ui.sync_summary(report, l) + "\n"
     notes.write_string(desc + @json.to_json(report).stringify() + "\n")
     @stdio.stdout.text.write(desc)

@@ -34,10 +34,15 @@ fn Studio::report_sync(
   self : Studio,
   name : String,
   other : @audio.Envelope,
+  bytes : Bytes,
 ) -> Unit {
   guard self.wav is Some(source) else { return }
   let l = self.locale
-  let report = @audio.diagnose(source, other)
+  let report = if self.raw_wav is Some(data) {
+    @audio.diagnose(source, other, pcm=(data, bytes))
+  } else {
+    @audio.diagnose(source, other)
+  }
   let summary = @ui.sync_summary(report, l)
   text("compareStatus", name + "\n" + summary)
   let details = StringBuilder()
@@ -46,8 +51,13 @@ fn Studio::report_sync(
       None => "—"
       Some(n) => "\{n} ms"
     }
+    let origin = if item.source == "waveform" {
+      l.pick("波形", "波形", "Waveform")
+    } else {
+      l.pick("音量", "音量", "Level")
+    }
     details.write_string(
-      "<div><span>\{clock(item.at_ms)}</span><strong>\{lag}</strong></div>",
+      "<div><span>\{clock(item.at_ms)} · \{origin}</span><strong>\{lag}</strong></div>",
     )
   }
   markup("compareBars", details.to_string())
@@ -227,7 +237,7 @@ fn Studio::wire_output(self : Studio) -> Unit {
           @audio.encode_wav(left, 16000, right~)
         }
         if wav is Ok(bytes) && @audio.decode_wav(bytes) is Ok(levels) {
-          self.report_sync(name, levels)
+          self.report_sync(name, levels, bytes)
         } else {
           fail_read()
         }

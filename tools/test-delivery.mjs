@@ -27,6 +27,7 @@ ff("-i",mp3,"-t","10","-af","volume=0.25",track);
 ff("-i",mp3,"-t","10","-af","adelay=300:all=1,volume=0.18",harmony);
 const result=JSON.parse(cli("sync",mp3,harmony).trim().split("\n").at(-1));
 assert.equal(result.kind,"fixed");assert.equal(result.lag_ms,300);
+assert(result.probes.filter(p=>p.source==="waveform" && p.lag_ms===300).length>=4);
 const test=JSON.parse(readFileSync(project,"utf8"));
 test.style.font="MoonKara Missing 7865";
 const missing=join(dir,"missing.json");
@@ -62,6 +63,10 @@ for(const ext of ["vtt","srt","ass"]){
   assert.deepEqual(readFileSync(join(dest,"caption."+ext)),readFileSync(expected));
 }
 const original=readFileSync(join(dest,"report.txt"));
+const check=JSON.parse(original.toString().trim().split("\n").at(-1));
+assert.equal(check.kind,"fixed");
+assert.equal(check.lag_ms,0);
+assert(check.probes.some(p=>p.source==="waveform"));
 run(exe,deliver,false);
 assert.deepEqual(readFileSync(join(dest,"report.txt")),original);
 const bad=join(dir,"bad.wav"),failed=join(dir,"failed");
