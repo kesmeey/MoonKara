@@ -52,3 +52,26 @@
   #liveDialog footer{position:sticky;bottom:0}
   .liveProposal td,.liveProposal th{font-size:11px;padding:3px 1px}
 }
+
+.editionActions{padding:6px 0;gap:6px}
+#liveDialog .editionActions button{border-color:#40645f;color:#adf6e4}
+#editionDialog{width:min(850px,95vw);max-height:92vh;padding:0}
+#editionDialog[open]{display:flex;flex-direction:column}
+#editionDialog header,#editionDialog footer{background:#20202f;padding:12px 19px;flex-shrink:0;flex-wrap:wrap;gap:5px;position:static}
+#editionDialog section{padding:8px 19px;overflow:auto}
+#editionTabs{margin:8px 0 10px;border-bottom:1px solid #464354;gap:6px;flex-wrap:wrap}
+#editionTabs button{border:0;border-radius:0;background:none}
+#editionTabs [aria-pressed=true]{border-bottom:2px solid #88ead8;color:#98f2e4}
+#editionDialog button{font-size:13px;height:33px;padding:0 10px}
+#editionDialog small{color:#c0bed5;font-size:13px}
+#editionDialog p{font-size:13px;margin:7px 0}
+#editionSummary{color:#a1e8db}
+#editionStatus{color:#ffdc8f}
+#editionList{margin-top:6px;max-height:44vh;overflow:auto}
+#editionList article{display:flex;align-items:center;gap:9px;border-top:1px solid #393749;padding:10px 2px;font-size:14px}
+#editionList label{display:block;min-width:0;flex:1;overflow-wrap:anywhere;cursor:pointer}
+#editionList small{display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+#editionList button{flex-shrink:0}
+#editionList input{accent-color:#98f2e4;width:16px;height:16px}
+#editionList b{color:#a9f1e3}
+@media(max-width:620px){#editionList{max-height:none}#editionDialog section{padding:6px 10px}#editionDialog button{font-size:12px;padding:0 6px}#editionDialog .flex{flex-wrap:wrap}#editionDialog footer{padding:9px 10px}}

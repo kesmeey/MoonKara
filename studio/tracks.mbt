@@ -28,6 +28,7 @@ fn role_name(l : @ui.Locale, role : String) -> String {
 fn Studio::track_labels(self : Studio) -> Unit {
   let l = self.locale
   self.track_layout()
+  self.part_labels()
   title(
     "trackSelect",
     l.pick(
@@ -116,6 +117,7 @@ fn Studio::track_list(self : Studio) -> Unit {
   let l = self.locale
   let m = self.mixer
   let n = m.slots.length()
+  self.part_refresh()
   let list = StringBuilder()
   let visible = m.slots.count_if(s => s.track.visible)
   let taken : Map[Int32, Bool] = Map([])
@@ -177,6 +179,7 @@ fn Studio::track_list(self : Studio) -> Unit {
 
 ///|
 fn Studio::wire_tracks(self : Studio) -> Unit {
+  self.wire_parts()
   on("trackSelect", "change", fn() {
     self.switch_track(selected_index("trackSelect"))
   })

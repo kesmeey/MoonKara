@@ -1,0 +1,135 @@
+// End-to-end regression for the actual offline editor, with no external media.
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+const require = createRequire(new URL("../.tools/browser-test/package.json", import.meta.url));
+const { chromium } = require("playwright-core");
+const executablePath = process.env.CHROME_BIN || (process.platform === "win32"
+  ? join(process.env.ProgramFiles, "Google/Chrome/Application/chrome.exe") : undefined);
+const browser = await chromium.launch(executablePath ? { executablePath } : { channel: "chrome" });
+try {
+  const page = await browser.newPage({offline:true,viewport:{width:1340,height:990}});
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", e=>{errors.push(e.message);console.error(e.message)});
+  page.on("request", r=>{ if (/^https?:/.test(r.url())) errors.push("Network request"); });
+  page.on("dialog",d=>d.accept());
+  const click=id=>page.click("#"+id);
+  const value=id=>page.inputValue("#"+id);
+  const fill=(id,s)=>page.fill("#"+id,s);
+  const select=(id,s)=>page.selectOption("#"+id,s);
+  const read=async id=>{
+    const [download]=await Promise.all([page.waitForEvent("download"),click(id)]);
+    return readFileSync(await download.path(),"utf8");
+  };
+  const project=async()=>{
+    await click("project");
+    const mix=JSON.parse(await read("sessionExport"));
+    await click("sessionClose");
+    return mix;
+  };
+  const go=()=>page.goto(new URL("../_build/"+(process.env.MOONKARA_PAGE||"MoonKara.html"),import.meta.url).href);
+  const input=async s=>{await click("source");await fill("input",s);await click("update")};
+  const parts=async()=>{await click("trackOpen");await click("partHeading")};
+  const seek=ms=>page.locator("#seek").evaluate((el,t)=>{
+    el.value=String(t);el.dispatchEvent(new Event("input"));
+  },ms);
+  const tone=(name,start,duration=6)=>{
+    const n=duration*16000, buf=Buffer.alloc(44+n*2);
+    buf.write("RIFF");buf.write("WAVEfmt ",8);buf.write("data",36);
+    for(const [off,v] of [[4,buf.length-8],[16,16],[24,16000],[28,32000],[40,n*2]])buf.writeUInt32LE(v,off);
+    for(const [off,v] of [[20,1],[22,1],[32,2],[34,16]])buf.writeUInt16LE(v,off);
+    for(let i=start*16000;i<(start+.55)*16000&&i<n;i++)buf.writeInt16LE(Math.round(15000*Math.sin(2*Math.PI*250*i/16000)),44+2*i);
+    return {name,mimeType:"audio/wav",buffer:buf};
+  };
+  const choose=async(id,file)=>{
+    const [picker]=await Promise.all([page.waitForEvent("filechooser"),click(id)]);
+    await picker.setFiles(file);
+  };
+  await go();
+  await input("[00:01]<00:01>星<00:02>（光れ）<00:03>\n[00:03]空<00:04>");
+  const original=await read("lrc");
+  await parts();
+  assert(await page.isDisabled("#partBind"));
+  await click("partAuto");
+  assert.equal(await page.locator("#partRows input:checked").count(),1);
+  assert.equal(await page.textContent("#partRows b"),"（光れ）");
+  await page.screenshot({path:join("_build","response.png")});
+  await click("partCreate");
+  assert.equal(await value("trackSelect"),"2");
+  let doc=await project();
+  assert.equal(doc.tracks.length,3);
+  assert.equal(doc.tracks[0].session.lyrics,original);
+  assert.deepEqual(doc.tracks.map(t=>t.visible),[false,true,true]);
+  assert(doc.tracks[2].session.lyrics.includes("[00:02.000]<00:02.000>（光れ）"));
+  assert(!doc.tracks[1].session.lyrics.includes("光れ"));
+  assert.notEqual(doc.tracks[1].session.style.anchor,doc.tracks[2].session.style.anchor);
+  assert.notEqual(doc.tracks[1].session.style.accent,doc.tracks[2].session.style.accent);
+  assert.equal((await read("ass")).match(/^Dialogue:/gm).length,3);
+  await parts();
+  assert(await page.isDisabled("#partCreate"),"Splitting needs two free slots");
+  await select("partMode","paste");
+  await fill("partLrc","[00:01.500]ああ<00:02.500>");
+  await click("partCreate");
+  await seek(1650);
+  assert((await page.textContent("#others")).includes("星"));
+  assert((await page.textContent("#captions")).includes("ああ"));
+  doc=await project();
+  assert.equal(doc.tracks.length,4);
+  assert.equal((await read("ass")).match(/^Dialogue:/gm).length,4);
+  await page.reload();
+  await click("sessionRestore");assert.deepEqual(await project(),doc);
+
+  await page.evaluate(()=>localStorage.clear());
+  await go();
+  await input("[00:01]あ\n[00:03]い\n[00:05]");
+  await parts();
+  await page.locator("#partRows input").first().uncheck();
+  await page.locator("#partRows input").nth(1).check();
+  await click("partCreate");
+  assert.equal((await project()).tracks.length,3);
+  const lead=(await project()).tracks[1].session.lyrics;
+  await choose("load",tone("shared.wav",1.3));
+  await page.waitForFunction(()=>document.querySelector("#wavName").textContent==="shared.wav");
+  await parts();
+  await choose("partBind",tone("short.wav",1,4));
+  await page.waitForFunction(()=>document.querySelector("#partMediaStatus").textContent.includes("150"));
+  await choose("partBind",tone("reply.wav",3.6));
+  await page.waitForFunction(()=>document.querySelector("#partSource").textContent.includes("reply.wav"));
+  await click("partListen");
+  await page.waitForFunction(()=>document.querySelector("#trackPanel").partSound?.currentTime>2.7);
+  await click("partListen");
+  await click("partAlign");
+  assert(await page.isVisible("#speech"));
+  assert((await page.textContent("#modelName")).includes("reply.wav"));
+  await click("speechClose");
+  await click("draft");
+  const updated=await project();
+  assert(updated.tracks[2].session.lyrics.includes("<00:03.600>"),updated.tracks[2].session.lyrics);
+  assert.equal(updated.tracks[1].session.lyrics,lead);
+  assert(!JSON.stringify(updated).includes("reply.wav"));
+  await select("trackSelect","1");
+  await parts();
+  assert((await page.textContent("#partSource")).includes("shared.wav"));
+  await click("trackClose");
+  await click("draft");
+  assert((await read("lrc")).includes("<00:01.300>"));
+  await select("trackSelect","2");
+  assert.equal(await read("lrc"),updated.tracks[2].session.lyrics);
+  await click("undo");
+  assert(!(await read("lrc")).includes("<00:03.600>"));
+  await choose("load",tone("new.wav",3.1));
+  await page.waitForFunction(()=>document.querySelector("#wavName").textContent==="new.wav");
+  await parts();
+  assert(!((await page.textContent("#partSource")).includes("reply.wav")));
+  await click("trackClose");
+  await page.setViewportSize({width:360,height:800});
+  for(const lang of ["zh","en","ja"]){
+    await select("language",lang);await parts();
+    assert(await page.locator("#trackPanel").evaluate(e=>e.scrollWidth<=e.clientWidth+1),lang+" overflow");
+    await click("trackClose");
+  }
+  assert.deepEqual(errors,[]);
+  console.log("Lead/response split, overlap, isolated alignment audio, playback, undo, export and mobile layout passed.");
+} finally {await browser.close()}

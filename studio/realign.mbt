@@ -83,7 +83,7 @@ fn Studio::range_controls(self : Studio, reset~ : Bool = false) -> Unit {
     return
   }
   for id in ["rangeFirst", "rangeLast", "rangeReset", "rangeFrom", "rangeUntil"] {
-    disable(id, self.busy || self.wav is None)
+    disable(id, self.busy || self.part_levels() is None)
   }
   let l = self.locale
   let song = self.view.song
@@ -108,12 +108,12 @@ fn Studio::range_controls(self : Studio, reset~ : Bool = false) -> Unit {
       ""
     },
   )
-  let candidate = song.realign_bounds(first, last, self.duration)
-  guard self.wav is Some(_) && candidate is Ok(b) else {
+  let candidate = song.realign_bounds(first, last, self.part_duration())
+  guard self.part_levels() is Some(_) && candidate is Ok(b) else {
     text(
       "rangeBounds",
       match candidate {
-        Err(code) if self.wav is Some(_) => self.range_reason(code)
+        Err(code) if self.part_levels() is Some(_) => self.range_reason(code)
         _ =>
           l.pick(
             "请先载入音频。", "音源を開いてください。", "Load audio first.",
@@ -170,7 +170,7 @@ fn Studio::range_error(self : Studio, err : @moonkara.RealignError) -> Unit {
 
 ///|
 fn Studio::start_range(self : Studio) -> Unit {
-  guard self.raw_wav is Some(data) &&
+  guard self.part_wav() is Some(data) &&
     self.ready &&
     !self.busy &&
     self.alignment is Selection else {
@@ -186,7 +186,7 @@ fn Studio::start_range(self : Studio) -> Unit {
       last,
       start,
       end,
-      self.duration,
+      self.part_duration(),
       self.dictionary,
       notes=self.view.notes,
       singing=self.singing,
@@ -217,7 +217,7 @@ fn Studio::start_range(self : Studio) -> Unit {
           let (song, _) = song.repair_phrases(
             evidence,
             self.view.notes,
-            self.wav,
+            self.part_levels(),
             first~,
             last~,
           )

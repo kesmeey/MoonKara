@@ -116,24 +116,29 @@ fn Studio::speech_labels(self : Studio) -> Unit {
 ///|
 fn Studio::speech_controls(self : Studio) -> Unit {
   let l = self.locale
-  let blocked = self.busy || !self.ready || self.wav is None
+  let blocked = self.busy || !self.ready || self.part_levels() is None
   let empty = self.plain.trim().is_empty()
   disable("timedTab", self.busy)
   disable("plainTab", self.busy)
   disable("rangeTab", self.busy)
   self.range_controls()
   disable("plainInput", self.busy)
-  disable("plainDraft", self.busy || self.wav is None || empty)
+  disable("plainDraft", self.busy || self.part_levels() is None || empty)
   disable("runPlain", blocked || empty)
   text(
     "modelName",
-    if !self.ready {
+    (if !self.ready {
       ""
     } else if self.singing {
       "NextFire · CC BY-NC-SA 4.0"
     } else {
       "Kaiwa · kana CTC"
-    },
+    }) +
+    (if self.mixer.current().part_audio is Some(stem) {
+      (if self.ready { " · " } else { "" }) + stem.name
+    } else {
+      ""
+    }),
   )
   let song = self.view.song
   disable("model", self.busy || !has_runtime())
@@ -159,7 +164,7 @@ fn Studio::speech_controls(self : Studio) -> Unit {
 ///|
 fn Studio::speech_prompt(self : Studio) -> Unit {
   let l = self.locale
-  let msg = if self.alignment is WholeSong && self.wav is None {
+  let msg = if self.alignment is WholeSong && self.part_levels() is None {
     l.pick(
       "请先关闭此窗口并载入音频。重新打开“纯文本”可继续编辑。",
       "この画面を閉じて音源を開き、「テキスト」に戻ってください。",
@@ -182,7 +187,7 @@ fn Studio::speech_prompt(self : Studio) -> Unit {
       "軽量版です。setup-acoustic.ps1 の実行後、再ビルドしてください。",
       "Lite build. Run setup-acoustic.ps1 and rebuild the editor.",
     )
-  } else if self.wav is None {
+  } else if self.part_levels() is None {
     l.pick(
       "尚未载入音频。", "音源を開いてください。", "No audio loaded.",
     )
@@ -324,7 +329,7 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
   // untimed rows. Mark every such result explicitly in the review queue.
   let estimated = self.review.estimated.filter(i => !job.replaced.contains(i))
   let old_count = estimated.length()
-  if self.wav is Some(wav) && a < n {
+  if self.part_levels() is Some(wav) && a < n {
     let rows = job.rows.filter(i => {
       job.song.cues[i].marks.is_empty() &&
       job.song.cues[i].text
@@ -346,7 +351,11 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
   let f = estimated.count_if(i => job.rows.contains(i))
   if a > 0 || estimated.length() > old_count {
     let repairs = job.weak.filter(p => job.replaced.contains(p.0))
-    let (song, _) = job.song.repair_phrases(repairs, self.view.notes, self.wav)
+    let (song, _) = job.song.repair_phrases(
+      repairs,
+      self.view.notes,
+      self.part_levels(),
+    )
     self.replace({ ..self.view, song, unit: 0, }, evidence=job.weak, estimated~)
   }
   self.speech_controls()
@@ -363,7 +372,9 @@ fn Studio::step(self : Studio, job : Job, index : Int32) -> Unit {
 
 ///|
 fn Studio::start_job(self : Studio, all : Bool) -> Unit {
-  guard self.raw_wav is Some(data) && self.ready && !self.busy else { return }
+  guard self.part_wav() is Some(data) && self.ready && !self.busy else {
+    return
+  }
   let rows = []
   for i in 0..<self.view.song.cues.length() {
     if (all || i == self.view.row) && self.can_retry(i) {

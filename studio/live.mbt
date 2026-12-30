@@ -28,6 +28,7 @@ priv struct LiveDesk {
   mut scanned : Bool
   mut processed : Int32
   mut skipped : Int32
+  mut edition : EditionDesk?
 }
 
 ///|
@@ -49,11 +50,13 @@ fn live_desk() -> LiveDesk {
     scanned: false,
     processed: 0,
     skipped: 0,
+    edition: None,
   }
 }
 
 ///|
 fn LiveDesk::reset_review(self : LiveDesk) -> Unit {
+  self.edition = None
   self.pairs = []
   self.tails = []
   self.accepts = []
@@ -263,7 +266,7 @@ fn Studio::live_cancel(self : Studio) -> Unit {
   self.live.generation += 1
   live_stop()
   live_cleanup()
-  if self.live.running is ("dual" | "model") {
+  if self.live.running is ("dual" | "model" | "edition") {
     self.cancel_speech()
   }
   if !self.live.running.is_empty() {
@@ -324,6 +327,16 @@ fn Studio::live_load(self : Studio) -> Unit {
 fn Studio::live_prepare(self : Studio, dual : Bool) -> Unit {
   let d = self.live
   guard d.running.is_empty() && d.mix is Some(mix) else { return }
+  if dual &&
+    d.edition is Some(_) &&
+    !session_confirm(
+      self.locale.pick(
+        "成功对齐后将替换未应用的跨版本结果，继续吗？", "同期後、未反映の照合結果を置き換えますか？",
+        "Replace the unapplied version review after alignment?",
+      ),
+    ) {
+    return
+  }
   let source = d.stem.unwrap_or(mix)
   guard @audio.parse_wave(source) is Ok(w) &&
     w.rate >= 8000 &&

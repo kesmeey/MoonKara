@@ -7,6 +7,34 @@
 #trackPanel p,#findPanel p{font-size:13px;color:#c3c2d7;line-height:1.7;margin:10px 0}
 #trackPanel h3{font-weight:600;font-size:14px;margin:17px 0 9px}
 #trackList{display:grid;gap:5px}
+#partTools{margin-top:10px;padding:10px 12px;border:1px solid #48445f;border-radius:11px;background:#1b1a2a;font-size:13px}
+#partHeading{color:#d4c4ff;cursor:pointer;font-weight:600;padding:2px}
+#partTools small{display:block;line-height:1.55;font-size:12px}
+#partTools .inline{gap:6px}
+#partTools button,#partTools select{font-size:12px;height:33px;padding:0 9px;max-width:100%}
+#partTools .partAudio{display:grid;gap:7px;margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+#partSource{color:#b1ecdc;font-weight:550}
+#partMediaStatus:empty,#partError:empty{display:none}
+#partError,#partMediaStatus{margin-top:6px;color:#ffc690;white-space:pre-line}
+.partMode{justify-content:space-between;margin:0 0 6px}
+#partRows{display:grid;gap:3px;max-height:clamp(114px,21vh,220px);overflow:auto;scrollbar-width:thin;margin:9px 0;background:#12121d;border-radius:8px;padding:4px}
+#partRows label{display:grid;gap:8px;grid-template-columns:16px auto minmax(0,1fr);padding:6px;cursor:pointer;border-radius:6px}
+#partRows label:has(input:checked){background:#342f49}
+#partRows input{margin:0;accent-color:var(--soft);width:16px;height:16px}
+#partRows label:has(input:disabled){opacity:.47;cursor:default}
+#partRows span{white-space:pre-wrap;color:#d7d5e5}
+#partRows b{color:#ffb3d3;font-weight:500}
+#partRows time{font-size:11px;opacity:.78;font-variant-numeric:tabular-nums}
+#partLrc{font-size:13px;height:86px;min-height:68px;font-family:inherit;margin:9px 0}
+#partCount{font-size:12px;color:#c2bbd9;margin-right:auto}
+#partTools .partButtons{justify-content:flex-end;margin-top:8px}
+#partRows[hidden],#partLrc[hidden]{display:none}
+@media(max-width:500px){
+  #partRows label{grid-template-columns:16px minmax(0,1fr);gap:2px 6px}
+  #partRows span{grid-column:2}
+  #partRows input{grid-row:span 2}
+  #partTools{padding:8px}
+}
 .trackRow{display:flex;align-items:center;background:#151522;padding:4px;border-radius:10px;gap:4px}
 .trackPick{display:grid;flex:1;justify-content:stretch;justify-items:start;text-align:left;gap:1px;height:auto;padding:6px 10px;background:transparent;border-color:transparent}
 .trackPick strong,.trackPick small{font-weight:500;white-space:nowrap;text-overflow:ellipsis;max-width:100%;overflow:hidden}

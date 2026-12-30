@@ -3,6 +3,38 @@
   <p id="trackHint"></p>
   <div id="trackList"></div>
   <p id="trackWarning" role="status" hidden></p>
+  <details id="partTools">
+    <summary id="partHeading"></summary>
+    <section class="partAudio">
+      <strong id="partSource"></strong>
+      <small id="partMediaHint"></small>
+      <div class="inline">
+        <input type="file" id="partFile" accept=".wav,audio/wav" hidden>
+        <button id="partBind"></button>
+        <button id="partListen"></button>
+        <button id="partClear" class="sub"></button>
+        <button id="partAlign"></button>
+      </div>
+      <small id="partMediaStatus" role="status"></small>
+    </section>
+    <div class="inline partMode">
+      <label for="partMode" id="partModeLabel"></label>
+      <select id="partMode">
+        <option id="partLines" value="rows"></option>
+        <option id="partInline" value="inline"></option>
+        <option id="partPaste" value="paste"></option>
+      </select>
+    </div>
+    <small id="partHelp"></small>
+    <div id="partRows" role="group"></div>
+    <textarea id="partLrc" spellcheck="false" maxlength="262144" hidden></textarea>
+    <div class="inline partButtons">
+      <span id="partCount"></span>
+      <button id="partAuto" class="sub"></button>
+      <button id="partCreate" class="primary"></button>
+    </div>
+    <div id="partError" role="alert"></div>
+  </details>
   <h3 id="trackNew"></h3>
   <div class="trackForm">
     <select id="newRole">

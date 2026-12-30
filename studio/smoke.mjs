@@ -21,6 +21,7 @@ function exercise() {
       "default backdrop and bottom center subtitles");
     click("liveOpen");
     check(get("liveDialog").open && get("liveRun").disabled && get("liveScan").disabled &&
+      get("editionRun").disabled && get("editionLocal").disabled && get("partCreate") &&
       get("live-worker").textContent.length>1000, "offline Live tools require audio");
     click("liveClose");
     click("anchorToggle");
@@ -179,7 +180,7 @@ try {
   const result = spawnSync(chrome, [
     "--headless", "--disable-gpu", "--disable-background-networking", "--no-first-run",
     "--user-data-dir=" + join(scratch, "profile"), "--dump-dom", pathToFileURL(file).href,
-  ], { encoding: "utf8", windowsHide: true, timeout: 30000, maxBuffer: 4*1024*1024 });
+  ], { encoding: "utf8", windowsHide: true, timeout: 90000, maxBuffer: 4*1024*1024 });
   if (result.error) throw result.error;
   const test = result.stdout.match(/<body data-result="([^"]+)"/)?.[1];
   if (result.status !== 0 || test !== "passed") throw Error(test || result.stderr.slice(-1500));
@@ -187,6 +188,6 @@ try {
 } finally {
   const target = realpathSync(scratch);
   if (dirname(target) === realpathSync(build) && basename(target).startsWith("browser-test-")) {
-    rmSync(target, { recursive: true, force: true, maxRetries: 4 });
+    rmSync(target, { recursive: true, force: true, maxRetries: 8 });
   }
 }

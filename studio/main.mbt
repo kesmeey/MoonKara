@@ -102,6 +102,20 @@ fn Studio::replace(
     v.song.cues[p.row].text == c.text
   })
   let next = { ..next, notes: { ..next.notes, pins, }, }
+  self.commit_snapshot(next, evidence?, word_change?, estimated?)
+}
+
+///|
+/// Both callers validate their own row mapping before recording one undo
+/// step. Edition changes may move a locked row to a different index.
+fn Studio::commit_snapshot(
+  self : Studio,
+  next : Snapshot,
+  evidence? : Array[(Int32, Int32)],
+  word_change? : (String, String),
+  estimated? : Array[Int32],
+) -> Unit {
+  let v = self.view
   if self.history.length() >= 50 {
     ignore(self.history.remove(0))
   }
@@ -196,8 +210,18 @@ fn Studio::load_wave(self : Studio, name : String, data : Bytes) -> Unit {
 
 ///|
 fn Studio::estimate(self : Studio) -> Unit {
-  guard self.wav is Some(audio) else { return }
-  let { estimated, kept, skipped, project, } = self.view.song.draft(audio)
+  guard self.part_levels() is Some(audio) else { return }
+  let { estimated, kept, skipped, project, } = if self.view.notes.locked.is_empty() {
+    self.view.song.draft(audio)
+  } else {
+    let rows = []
+    for i in 0..<self.view.song.cues.length() {
+      if !self.view.notes.locked.contains(i) {
+        rows.push(i)
+      }
+    }
+    self.view.song.draft(audio, rows~)
+  }
   if estimated > 0 {
     let rows = self.review.estimated.copy()
     for i, c in project.cues {

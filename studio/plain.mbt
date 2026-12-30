@@ -96,10 +96,12 @@ fn Studio::apply_plain(
     Ok(song) => {
       self.busy = false
       let notes = self.match_notes()
-      let (song, _) = song.repair_phrases(evidence, notes, self.wav)
+      let (song, _) = song.repair_phrases(evidence, notes, self.part_levels())
       let n = song.cues.length()
       let pending = n - song.timed_count()
-      let name = if self.wav_name.is_empty() {
+      let name = if self.mixer.current().part_audio is Some(_) {
+        self.view.name
+      } else if self.wav_name.is_empty() {
         "MoonKara"
       } else {
         self.wav_name
@@ -148,7 +150,7 @@ fn Studio::analyze_windows(
   until : Int32,
   finish : () -> Unit,
 ) -> Unit {
-  guard self.raw_wav is Some(current) && same_recording(data, current) else {
+  guard self.part_wav() is Some(current) && same_recording(data, current) else {
     self.plain_error(InvalidFrames)
     return
   }
@@ -194,11 +196,13 @@ fn Studio::wire_plain(self : Studio) -> Unit {
     self.autosave()
   })
   on("plainDraft", "click", fn() {
-    guard self.wav is Some(audio) && !self.busy else { return }
+    guard self.part_levels() is Some(audio) && !self.busy else { return }
     self.apply_plain(@moonkara.draft_plain(self.plain, audio), true)
   })
   on("runPlain", "click", fn() {
-    guard self.raw_wav is Some(data) && self.ready && !self.busy else { return }
+    guard self.part_wav() is Some(data) && self.ready && !self.busy else {
+      return
+    }
     if !self.view.notes.locked.is_empty() {
       text(
         "speechStatus",
@@ -212,7 +216,7 @@ fn Studio::wire_plain(self : Studio) -> Unit {
     match
       @moonkara.plan_plain(
         self.plain,
-        self.duration,
+        self.part_duration(),
         self.dictionary,
         notes=self.match_notes(),
         singing=self.singing,
@@ -225,7 +229,7 @@ fn Studio::wire_plain(self : Studio) -> Unit {
           data,
           fn() { plan.next_window() },
           input => plan.push_window(input),
-          self.duration,
+          self.part_duration(),
           fn() {
             let result = plan.finish()
             self.apply_plain(result, false, evidence=plan.weak_marks())

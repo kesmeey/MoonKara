@@ -1,6 +1,7 @@
 ///|
 fn Studio::live_labels(self : Studio) -> Unit {
   let l = self.locale
+  self.edition_labels()
   text("liveText", l.pick("现场", "ライブ", "Live"))
   title(
     "liveOpen",
@@ -167,6 +168,10 @@ fn Studio::live_controls(self : Studio) -> Unit {
   disable("liveLoadVoice", none || busy)
   disable("liveStrength", none || busy)
   disable("liveScan", none || busy)
+  disable("editionRun", busy || none || !model)
+  disable("editionLocal", busy || none)
+  hide("editionReview", d.edition is None)
+  disable("editionReview", busy)
   disable("liveRun", busy || missing || !model || none)
   disable("liveSave", busy || (!d.scanned && d.pairs.is_empty()))
   disable(

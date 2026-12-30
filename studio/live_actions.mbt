@@ -116,6 +116,7 @@ fn Studio::live_choose(self : Studio, op : String, i : Int32) -> Unit {
 
 ///|
 fn Studio::wire_live(self : Studio) -> Unit {
+  self.wire_edition()
   let d = self.live
   on("wav", "media-ready", fn() { d.clear_live() })
   on("detach", "click", fn() { d.clear_live() })
@@ -125,7 +126,9 @@ fn Studio::wire_live(self : Studio) -> Unit {
     self.live_sources()
     text("liveStatus", "")
     live_progress(0, 0)
-    if d.pairs.is_empty() {
+    if d.edition is Some(previous) {
+      set_checked("liveRedo", previous.redo)
+    } else if d.pairs.is_empty() {
       set_checked("liveRedo", false)
     }
     self.live_render(true)
@@ -210,6 +213,20 @@ fn Studio::wire_live(self : Studio) -> Unit {
     )
   })
   on("liveRedo", "change", fn() {
+    if !checked("liveRedo") && d.edition is Some(previous) && previous.redo {
+      if !session_confirm(
+          self.locale.pick(
+            "重新保护已打点行会清除跨版本候选，继续吗？", "既存時刻を保護し、照合結果を破棄しますか？",
+            "Protect timed lines and discard the version review?",
+          ),
+        ) {
+        set_checked("liveRedo", true)
+        return
+      }
+      d.edition = None
+      text("liveStatus", "")
+      self.live_controls()
+    }
     if checked("liveRedo") || !d.pairs.any(p => !self.can_retry(p.row)) {
       return
     }

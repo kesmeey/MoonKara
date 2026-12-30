@@ -3,6 +3,7 @@
 /// player, media, dictionary engine and playback time are shared.
 priv struct Slot {
   mut track : @workspace.Track
+  mut part_audio : PartAudio?
   mut words : Map[String, String]
   mut guides : Array[GuideLine]
   history : Array[HistoryEntry]
@@ -31,6 +32,7 @@ fn new_slot(track : @workspace.Track) -> Slot {
   }
   {
     track,
+    part_audio: None,
     words,
     history: [],
     review: review_state(evidence=s.evidence),
@@ -187,8 +189,15 @@ fn Studio::track_layout(self : Studio) -> Unit {
     } else {
       l.pick("（隐藏）", "（非表示）", " (hidden)")
     }
+    let label = if self.mixer.slots.count_if(other => other.track.role == t.role) >
+      1 &&
+      !t.session.name.is_empty() {
+      escape_text(t.session.name)
+    } else {
+      role_name(l, t.role)
+    }
     options.write_string(
-      "<option value=\"\{i}\">\{i+1} · \{role_name(l,t.role)}\{suffix}</option>",
+      "<option value=\"\{i}\">\{i+1} · \{label}\{suffix}</option>",
     )
     if i != self.mixer.active && t.visible {
       let s = t.session.settings

@@ -23,6 +23,7 @@
       <small id="liveHint"></small>
       <button id="liveCancel" hidden></button>
     </div>
+    <div class="inline editionActions"><button id="editionRun"></button><button id="editionLocal"></button><button id="editionReview" hidden></button><small id="editionHint"></small></div>
     <progress id="liveProgress" hidden></progress>
     <p id="liveStatus" role="status"></p>
     <nav class="inline" id="liveTabs" aria-label="Live">
@@ -39,4 +40,17 @@
     <div class="inline"><button id="liveStop" hidden></button><button id="liveSave"></button><button id="liveCompareSave" hidden></button></div>
     <button class="primary" id="liveApply"></button>
   </footer>
+</dialog>
+<dialog id="editionDialog" aria-labelledby="editionTitle">
+  <header class="flex"><h2 id="editionTitle"></h2><button class="icon" id="editionClose">×</button></header>
+  <section>
+    <p id="editionSummary"></p>
+    <nav class="inline" id="editionTabs">
+      <button id="editionMoves"></button><button id="editionRepeats"></button><button id="editionCuts"></button><button id="editionGaps"></button>
+    </nav>
+    <div class="flex"><small id="editionExplain"></small><button id="editionToggle"></button></div>
+    <div id="editionList"></div>
+    <p role="status" id="editionStatus"></p>
+  </section>
+  <footer class="flex"><div class="inline"><button id="editionStop"></button><button id="editionSave"></button></div><button class="primary" id="editionApply"></button></footer>
 </dialog>
